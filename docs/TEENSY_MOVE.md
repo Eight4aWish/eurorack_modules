@@ -43,7 +43,7 @@ inputs or outputs, and that shouldn't change under a patch.
 | Mode | What | Status |
 |---|---|---|
 | 1 | **Move companion** | works on the bench, 2026-11-01; TRS MIDI in not yet tried |
-| 2 | **Chordal**: one finger plays four notes that lead into the next chord, from a bank of 16 patches | works from MIDI, 2026-11-05; CV out and the audio inputs not yet tried |
+| 2 | **Chordal**: one finger plays four notes that lead into the next chord, from a bank of 16 patches | works from MIDI, 2026-11-05; its CV outs and per-note gates played three Joys on 2026-11-22, "fantastic" (David); the audio inputs not yet tried |
 | 3 | **Warps**, a port of Mutable's source with Parasites' eight further modes (`third_party/parasites`, MIT), and Chordal's engine as IN 1 | stock Warps on the bench: 96 kHz and the internal carrier pass (2026-11-02), and audio in works (2026-11-06). META with chords on HALO, the heaviest patch, runs at 61 % CPU, 2026-11-05; the other Parasites modes not yet tried by ear |
 | – | **CALIBRATE**, last in the chooser and never remembered as the last mode: the CV outputs' calibration table and load correction (below) | run on Boy 2026-11-21: all six outputs read the same, 3.99 V at +4 V on David's meter |
 
@@ -387,6 +387,10 @@ With nothing patched, then patching one thing at a time:
 7. **Audio outs** at 0 V DC.
 
 ## Mode 2 on the bench
+
+**Run so far:** from MIDI, 2026-11-05. On 2026-11-22 its note CVs and per-note gates played three
+Joys, in the 21 Nov layout: "Chordal sounds fantastic through three joys" (David). Steps 5 and 7
+(the strings from audio in, TRS MIDI in) not yet run.
 
 `pio device monitor` prints the CPU, the blocks, the chord and its four notes every 2 s. **Note the
 CPU first:** it decides how much of this can run alongside Warps.
