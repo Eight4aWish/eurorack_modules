@@ -15,8 +15,9 @@ namespace board {
 // The panel jacks on the six CV channels: DAC8568 channel n is board jack CV(n+1), wired as the
 // bring-up record has it (eurorack_electronics docs/analogue_board_bringup.md, stage 8, metered jack
 // by jack on 2026-10-31). On 2026-11-21 PITCH1 and PITCH2 were swapped here on a report of MIDI ch 1
-// at the pitch2 jack; that came from the Move sending its first two tracks on each other's channels,
-// and the swap put ch 1's pitch on pitch2 beside its gate on gate1, so it was undone on 2026-11-22.
+// at the pitch2 jack; that came from Ableton Live, open on the Mac to check tuning, whose default
+// template was sending MIDI too, and the swap put ch 1's pitch on pitch2 beside its gate on gate1, so
+// it was undone on 2026-11-22.
 // The calibration table is per DAC channel, so it holds either way.
 enum Cv : uint8_t { GATE3 = 0, PITCH2 = 1, PITCH3 = 2, GATE1 = 3, PITCH1 = 4, GATE2 = 5 };
 constexpr uint8_t CV_ALL = 0x3F;
