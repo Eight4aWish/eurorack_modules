@@ -2,7 +2,7 @@
 // Copyright (c) 2026 David Baghurst
 //
 // Boy: the Move companion and more, on the analogue board Rev A (Teensy 4.1). It took over
-// src/teensy_move from the old Boy, whose firmware is at the tag teensy-move-old-final.
+// src/teensy_move from the hand-built Move companion, whose firmware is at the tag teensy-move-old-final.
 //
 // The mode is chosen at power-on and holds for the session, because modes set the six CV jacks as
 // inputs or outputs and that shouldn't change under a patch. The chooser starts on the last mode:
@@ -74,7 +74,7 @@ static uint8_t choose(uint8_t pick, bool wait) {
 }
 
 void setup() {
-  // Full-speed USB (12 Mbit), as the old Boy: at 480 Mbit enumeration fails now and then through bus-powered
+  // Full-speed USB (12 Mbit), as the hand-built Move companion: at 480 Mbit enumeration fails now and then through bus-powered
   // hubs, and MIDI needs none of the bandwidth. The core has already connected at 480, so detach,
   // set PFSC and re-attach for the host to renegotiate. Costs about a second at boot.
   USB1_USBCMD &= ~USB_USBCMD_RS;

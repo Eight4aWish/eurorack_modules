@@ -3,7 +3,7 @@
 Boy on the analogue board Rev A (Teensy 4.1, `teensy_core_midi`), in a firmware with modes. It took
 over `teensy_move` on 2026-11-01.
 
-The old Boy, on its hand-built hardware with the Teensy Expander, was retired on 2026-11-05 (David).
+The hand-built Move companion (called "the old Boy" in notes before 2026-12-03), with its Teensy Expander, was retired on 2026-11-05 (David).
 Its code and docs are at the tag `teensy-move-old-final`.
 
 The board, its pin map, the chips and the start-up rules are in
@@ -51,7 +51,7 @@ inputs or outputs, and that shouldn't change under a patch.
 
 | MIDI | Out |
 |---|---|
-| ch 1–3 notes | GATE1–3 (+5 V) and PITCH1–3, 1 V/oct, note 36 at 0 V (the old Boy's law); notes above about 99 clip |
+| ch 1–3 notes | GATE1–3 (+5 V) and PITCH1–3, 1 V/oct, note 36 at 0 V (the hand-built Move companion's law); notes above about 99 clip |
 | ch 1–3 pitch bend | ±2 semitones |
 | ch 10 notes 36, 37, 38 | drums 1–3 on the CLK, DRM1 and DRM2 jacks: 500 µs pulses |
 | ch 10 note 39 | drum 4 on audio out L: a 500 µs pulse at +5 V, 1.5–3 ms after a gate-out pulse from the same MIDI (the audio buffering at 96 kHz), so no audible flam (2026-11-13) |
@@ -78,19 +78,19 @@ outs, the clock on CLK and reset on RST). The clock now sits where Chordal's doe
   - row 3: the last MIDI event and its input for a second.
 - **The audio outs** are drum 4 and reset. They're DC-coupled, so a +5 V pulse there is a trigger, and
   between pulses they sit at 0 V. With the three gate-out drums that's four drums on notes 36–39, as
-  the old Boy had and as Move's drum kit sends.
+  the hand-built Move companion had and as Move's drum kit sends.
 
-**What changed from the old Boy:**
+**What changed from the hand-built Move companion:**
 - three voices, not four; no mod outs, so no velocity or CC#42;
 - no FX;
 - no pots, and the encoder replaces the button;
 - TRS MIDI in.
 
 Fixed in passing:
-- **Pitch bend.** Teensy's `usbMIDI` already centres the bend at 0, and the old Boy subtracted
+- **Pitch bend.** Teensy's `usbMIDI` already centres the bend at 0, and the hand-built Move companion subtracted
   8192 again, so a centred bend left a voice two semitones flat.
 - **The screen's I2C clock.** Adafruit's library sets the bus back to 100 kHz after each of its
-  transfers unless told otherwise (`clkAfter`), and the old Boy's `oled.begin()` and `oled.dim()`
+  transfers unless told otherwise (`clkAfter`), and the hand-built Move companion's `oled.begin()` and `oled.dim()`
   left it there. So each row it pushed took about 12 ms, not the 3 ms its comment counts on, and
   MIDI, clock and drum pulses waited that long. Boy keeps 400 kHz.
 - **Screen stalls.** Boy also sends a changed row in four 32-byte pieces, one per pass, so the loop
@@ -125,7 +125,7 @@ settling to a new note.
 ## Mode 2, Chordal
 
 One finger plays a chord of four notes, and each chord leads smoothly into the next. It brings back
-the old Boy's chord mode and drone, which saw little use because that Boy's audio path was noisy,
+the hand-built Move companion's chord mode and drone, which saw little use because its audio path was noisy,
 and goes well past them. The engine is plain C++ with no Arduino in it (`chord_engine.{h,cpp}`), so
 `scripts/host/chord_render.cpp` runs the same code on a Mac.
 
