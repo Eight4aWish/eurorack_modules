@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 David Baghurst
 //
-// The 40 progressions from the hand-built Move companion's chord mode (last in 842fc36^:include/teensy_move/chord_library.h),
+// The 40 progressions from Move companion's chord mode (last in 842fc36^:include/teensy_move/chord_library.h),
 // used by chord_engine.cpp.
 
 #pragma once

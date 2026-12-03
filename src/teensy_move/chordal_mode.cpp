@@ -2,7 +2,7 @@
 // Copyright (c) 2026 David Baghurst
 //
 // Mode 2, Chordal: the chord engine (chord_engine.h) on Boy's jacks. It brings back and goes well past
-// the hand-built Move companion's chord mode and drone (last in 842fc36^ and d691282^).
+// Move companion's chord mode and drone (last in 842fc36^ and d691282^).
 // - any note, on any MIDI channel but 10, plays a chord: in a scale, the chord built on that note; in
 //   a progression, the eight chords on the keys. With HOLD on, the chord stays until the next one, or
 //   until MIDI stop, which ends it whatever HOLD says.

@@ -67,7 +67,7 @@ static void play(Engine &e, const std::vector<Event> &score, float sec, bool use
   }
 }
 
-// The hand-built Move companion's drone, as it was: four notes of two saws 12 cents apart, 350 ms in, 600 ms out, and
+// Move companion's drone, as it was: four notes of two saws 12 cents apart, 350 ms in, 600 ms out, and
 // each chord in root position (main.cpp at d691282^)
 static void old_drone(const std::vector<std::vector<int>> &chords, float each) {
   float phase[8] = {0}, env = 0;

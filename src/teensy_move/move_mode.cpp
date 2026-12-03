@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 David Baghurst
 //
-// Mode 1, the Move companion. Ported from the hand-built Move companion (tag teensy-move-old-final):
-// - three voices, MIDI ch 1-3: GATE1-3 and PITCH1-3 (the hand-built Move companion's ch 4 and mod outs have no jacks)
+// Mode 1, the Move companion. Ported from Move companion (tag teensy-move-old-final):
+// - three voices, MIDI ch 1-3: GATE1-3 and PITCH1-3 (Move companion's ch 4 and mod outs have no jacks)
 // - the jacks, in David's layout for the face mask (2026-11-21): drums 1-3 down the right where CLK,
 //   DRM1 and DRM2 are, drum 4 below them on audio out L, the clock where RST is (where Chordal's is),
 //   and reset on audio out R:
@@ -12,7 +12,7 @@
 //     -     CLK    DRM4   (RST, audio out L)
 //     -     MIDI   RST    (audio out R)
 // - drums on ch 10: notes 36-39 fire drums 1-4, 500 us pulses. The audio outs are DC-coupled, so a
-//   +5 V pulse there is a trigger: four drums, as the hand-built Move companion and Move's kit
+//   +5 V pulse there is a trigger: four drums, as Move companion and Move's kit
 // - MIDI clock: a pulse every 16th; Start sends a reset pulse
 // - MIDI from USB (the Move) and from the TRS input, merged
 // - encoder push: a long press sends a reset pulse; held for 2 s it ends the session and goes back
@@ -101,11 +101,11 @@ class DrumOuts : public AudioStream {
 static DrumOuts *drumOuts;
 
 static void updatePitch(Voice &v) {
-  v.volts = ((v.note < 0 ? 36 : v.note) - 36) / 12.0f + v.bend / 12.0f;  // note 36 at 0 V, as the hand-built Move companion
+  v.volts = ((v.note < 0 ? 36 : v.note) - 36) / 12.0f + v.bend / 12.0f;  // note 36 at 0 V, as Move companion
   v.dirty = true;
 }
 
-// Gate retrigger, as the hand-built Move companion: a sequencer's NoteOff and the next NoteOn often land in one drain pass,
+// Gate retrigger, as Move companion: a sequencer's NoteOff and the next NoteOn often land in one drain pass,
 // so the gate would never drop. A NoteOn while the gate is up holds it low for RETRIG_US first.
 constexpr uint32_t RETRIG_US = 1000;
 static void armRetrig(Voice &v) {
@@ -156,7 +156,7 @@ static void noteOn(byte ch, byte note, byte vel) {
   v.gate = true;
 }
 
-// Both Teensy's usbMIDI and the MIDI library pass the bend centred: -8192 to +8191. (The hand-built Move companion
+// Both Teensy's usbMIDI and the MIDI library pass the bend centred: -8192 to +8191. (Move companion
 // subtracted 8192 again, so a centred bend left the voice two semitones flat.)
 static void pitchBend(byte ch, int value) {
   if (ch < 1 || ch > VOICES) return;
@@ -166,7 +166,7 @@ static void pitchBend(byte ch, int value) {
 }
 
 // MIDI clock is 24 ppqn, so BEAT_DIV 6 puts 16ths on CLK: a step for the drum modules it feeds,
-// which then advance on real edges rather than extrapolating between quarter notes (the hand-built Move companion's reasoning)
+// which then advance on real edges rather than extrapolating between quarter notes (Move companion's reasoning)
 constexpr uint8_t BEAT_DIV = 6;
 static uint32_t midiTicks;
 static void resetTicks() { midiTicks = BEAT_DIV - 1; }  // so the first clock fires beat 1

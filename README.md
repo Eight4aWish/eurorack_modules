@@ -96,7 +96,7 @@ See [docs/TEENSY_CHAOS.md](docs/TEENSY_CHAOS.md). [docs/TEENSY_CHAOS_V2.md](docs
 
 ## Teensy 4.1 — `noise_test`: temporary test firmware, not a module
 
-`noise_boy` (Boy Rev A) and `noise_oldboy` (the retired hand-built Move companion, SGTL5000 Audio Shield): the noise-comparison schedule shared with `eurorack_daisy_patch_init/noise_test`, at 48 kHz with 48-sample blocks. Method and procedure: `eurorack_electronics/docs/noise_test.md`. See [docs/NOISE_TEST.md](docs/NOISE_TEST.md).
+`noise_boy` (Boy Rev A) and `noise_oldboy` (Move companion, retired, SGTL5000 Audio Shield): the noise-comparison schedule shared with `eurorack_daisy_patch_init/noise_test`, at 48 kHz with 48-sample blocks. Method and procedure: `eurorack_electronics/docs/noise_test.md`. See [docs/NOISE_TEST.md](docs/NOISE_TEST.md).
 
 ```bash
 pio run -e noise_boy -t upload     # in the foreground; reflash env teensy41 after
