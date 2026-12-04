@@ -37,7 +37,8 @@ pio device monitor -b 115200
 Boy on the analogue board Rev A (Teensy 4.1), in a firmware whose mode is chosen at power-on:
 
 1. **Move:** the Ableton Move's companion in the rack. MIDI ch 1–3 to three gate and pitch CVs,
-   ch 10 notes 36 and 37 to two drum triggers, MIDI clock and reset, from USB and TRS MIDI.
+   ch 10 notes 36–39 to four drum triggers (the fourth on audio out L, DC-coupled), MIDI clock and
+   reset, from USB and TRS MIDI.
 2. **Chordal:** one finger plays four notes that lead into the next chord, from a bank of 16
    patches. MIDI only.
 3. **Warps:** a port of Mutable Instruments Warps at 96 kHz, on Matthias Puech's
