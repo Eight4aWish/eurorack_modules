@@ -51,9 +51,9 @@ The jacks keep the jobs they had under Chaos. Bottom to top, with the pot beside
   three pots wait to be turned past their stored value before they take over (pickup).
 
 The menu, the banks and the second twelve models were written on 2026-12-09, David's
-design. **They build; they have not been flashed or played yet.** Until then the module
-runs the twelve-model firmware of 2026-11-11: short press for the next model, long press
-for the envelope page.
+design, and flashed to his module the same day after the bench below. Not played yet. (The
+firmware of 2026-11-11 had twelve models: short press for the next, long press for the
+envelope page.)
 - **X, Y**: the attractor's raw state as CV, ±5 V. **Audio L and R** carry X and Y,
   through the soft limiter, at the eurorack ±5 V level (line out 13).
 - **Audio in**: not used yet.
@@ -121,9 +121,40 @@ headroom. `setup()` multiplies every cap by 0.80 / 0.51 (`CAP_SCALE`, through
 `chaos_core`'s `scaleStepCaps()`), so every model's top note is about eight semitones
 above what the table's caps gave, and about four above the Alchemy Lab's, which went from
 65% to 80% the same day. The table above is at the shared caps, before the scale, and has
-only the first twelve models. **Not benched at the new share yet**: the bench build runs
-all twenty-four at their scaled caps and prints the load and the cap that would land
-exactly on the share.
+only the first twelve models.
+
+**Measured at the new share on 2026-12-09**, all twenty-four at their scaled caps (the bench
+build also prints the cap that would land each model exactly on the share):
+
+| Model | Steps/sample at the cap | Cycles/step | Load, TAME 0 | Load, TAME 1 | Worst block |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Rossler | 28.8 | 230 | 49% | 75% | 75% |
+| Van der Pol | 29.9 | 171 | 38% | 65% | 65% |
+| Lorenz | 40.5 | 243 | 72% | 72% | 72% |
+| Chua | 34.9 | 270 | 69% | 69% | 72% |
+| Duffing | 14.6 | 567 | 61% | 74% | 74% |
+| Coupled Rossler | 18.9 | 410 | 57% | 75% | 75% |
+| Pendulum | 6.4 | 1368 | 64% | 81% | 82% |
+| Lorenz-Lu-Chen | 26.7 | 389 | 76% | 76% | 76% |
+| Moore-Spiegel | 19.2 | 413 | 58% | 76% | 76% |
+| Brusselator | 9.6 | 889 | 63% | 73% | 73% |
+| Colpitts | 9.2 | 939 | 64% | 73% | 73% |
+| Hindmarsh-Rose | 18.1 | 458 | 61% | 78% | 78% |
+| Rikitake | 26.0 | 371 | 71% | 71% | 71% |
+| Shimizu-Morioka | 27.4 | 364 | 73% | 73% | 74% |
+| Genesio-Tesi | 19.6 | 402 | 58% | 76% | 76% |
+| Arneodo | 26.0 | 381 | 73% | 73% | 73% |
+| Ueda | 10.3 | 872 | 66% | 76% | 76% |
+| Sprott K | 20.6 | 388 | 59% | 78% | 78% |
+| Sprott G | 21.3 | 366 | 57% | 77% | 77% |
+| Thomas | 5.0 | 1885 | 69% | 69% | 69% |
+| Dadras | 18.9 | 429 | 59% | 77% | 77% |
+| Aizawa | 17.8 | 463 | 60% | 77% | 77% |
+| Sprott P | 21.3 | 367 | 58% | 77% | 77% |
+| Sprott H | 27.4 | 360 | 72% | 72% | 72% |
+
+The worst block of any model is 65% (Van der Pol) to 82% (the pendulum) of its time, so the
+scale stays as it is.
 
 The governor stays as a backstop. The audio update runs in an interrupt that preempts the
 control loop, so a block that overran would starve the loop for good: dead panel, stuck
