@@ -6,7 +6,7 @@ ADS1115 and two CV outputs from an MCP4822. 10 HP.
 
 The DSP is the same as Secret's on the Hermetic Modular Alchemy Lab
 ([`eurorack_daisy_patch_init/daisy_chaos`](https://github.com/Eight4aWish/eurorack_daisy_patch_init/tree/main/daisy_chaos)):
-twelve RK4 models in a `chaos_core::Voice`, played by pitch in Hz, so V/OCT plays notes and
+twenty-four RK4 models in a `chaos_core::Voice`, played by pitch in Hz, so V/OCT plays notes and
 TAME runs from free chaos to a locked tone. [`libs/chaos_core/`](../libs/chaos_core/) is a
 copy of that library; its README says which commit and how to update it. What Secret is
 and how TAME works is in
@@ -27,14 +27,33 @@ The jacks keep the jobs they had under Chaos. Bottom to top, with the pot beside
 | ASGN | TUNE CV, 1 V/oct like CLK | RATE | TUNE, 27.5–880 Hz, exponential |
 | MOD | CHAOS CV, ±5 V sweeps the knob from its centre to either end | CHAOS | the bifurcation parameter |
 
-- **BTN, short press**: the next of twelve models, in Secret's order: Rossler, Van der Pol,
-  Lorenz, Chua, Duffing, Coupled Rossler, Pendulum, Lorenz-Lu-Chen, Moore-Spiegel,
-  Brusselator, Colpitts, Hindmarsh-Rose.
-- **BTN, long press**: the ENV page. There CHAOS chooses **Drone** (below 45% of its travel) or
-  **Gated** (above 55%), CHAR sets attack + decay and DEPTH sustain
-  + release. RATE stays TUNE on both pages. On a page switch the other three pots wait to
-  be turned past their stored value before they take over (pickup), and CHAOS does not
-  switch the mode until it has been moved on the ENV page.
+- **BTN, short press**: the next of the six models in the bank that is playing. Each bank
+  keeps its place.
+- **BTN, long press**: the main menu, which appears while the button is still held. **CHAOS
+  moves the highlight** through the four banks and SETTINGS; a short press opens the one
+  highlighted, and a long press goes back with nothing changed. The menu opens on the bank
+  that is playing, and CHAOS does not move the highlight until it has been turned.
+- **A bank** opens straight onto the play screen, at the model it was left on. The banks
+  are the four families of Secret's twenty-four models (`kFamily` in `chaos_core`):
+
+  | Bank | Models |
+  | --- | --- |
+  | **A LOOPS** | Rossler, Coupled Rossler, Sprott K, Colpitts, Van der Pol, Moore-Spiegel |
+  | **B DRIVEN** | Duffing, Ueda, Pendulum, Brusselator, Aizawa, Thomas |
+  | **C BUTTERFLIES** | Lorenz, Lorenz-Lu-Chen, Shimizu-Morioka, Rikitake, Chua, Arneodo |
+  | **D WILD** | Genesio-Tesi, Sprott P, Sprott G, Sprott H, Dadras, Hindmarsh-Rose |
+
+  A and B are the twelve on the Alchemy Lab's B1, C and D the twelve on its B2.
+- **SETTINGS** holds the envelope. There CHAOS chooses **Drone** (below 45% of its travel)
+  or **Gated** (above 55%), once it has been moved; CHAR sets attack + decay and DEPTH
+  sustain + release. Any press goes back to the play screen.
+- RATE stays TUNE on every page, and the sound carries on. After a page change the other
+  three pots wait to be turned past their stored value before they take over (pickup).
+
+The menu, the banks and the second twelve models were written on 2026-12-09, David's
+design. **They build; they have not been flashed or played yet.** Until then the module
+runs the twelve-model firmware of 2026-11-11: short press for the next model, long press
+for the envelope page.
 - **X, Y**: the attractor's raw state as CV, ±5 V. **Audio L and R** carry X and Y,
   through the soft limiter, at the eurorack ±5 V level (line out 13).
 - **Audio in**: not used yet.
@@ -49,13 +68,16 @@ there: it is a second V/OCT input, summed with CLK.
 
 ## Screen
 
-- Top half: the phase-space plot (X against Y), the model number top left, and the peak
+- Top half: the phase-space plot (X against Y), the bank and the place in it top left
+  (`B3` is DRIVEN's third), and the peak
   audio-update load since the last model change top right. `!` before the load figure
   means the governor (below) is holding the pitch down.
 - Below it, the model name (`GATE` at the right when Gated), CHAOS and CHAR in the model's
   own units, the pitch playing, and TAME. The pitch is the one actually playing, so it
   reads lower than the note asked for when a model's step cap holds it.
-- The ENV page shows the mode, attack, decay, sustain and release.
+- The settings page shows the envelope's mode, attack, decay, sustain and release.
+- The menu takes the whole screen: five rows, the highlighted one inverted, each bank
+  with the number of the model it is on, and `*` by the bank that is playing.
 - After 20 s with no knob or button moved, the screen goes fully off, display and charge
   pump, and the first touch wakes it. The noise test
   (`eurorack_electronics/docs/noise_test.md`) measured the panel, when powered, at about
@@ -91,14 +113,24 @@ On 2026-11-11, at 600 MHz, 44.1 kHz and 128-sample blocks:
 | Hindmarsh-Rose | 11.6 | 472 | 40% | 51% |
 
 Cycles per step are within a few percent of the Alchemy Lab's, and the Teensy has 25% more
-cycles, so every model at its cap takes at most about half a block. The caps are used as
-they are, which keeps the pitch range the same as Secret's. (Lorenz, Chua and
-Lorenz-Lu-Chen have no TAME gain, so TAME costs them nothing.)
+cycles, so every model at the shared cap takes at most about half a block. (Lorenz, Chua
+and Lorenz-Lu-Chen have no TAME gain, so TAME costs them nothing.)
+
+**Since 2026-12-09 the Teensy spends about 80% of a block**, at David's direction: use the
+headroom. `setup()` multiplies every cap by 0.80 / 0.51 (`CAP_SCALE`, through
+`chaos_core`'s `scaleStepCaps()`), so every model's top note is about eight semitones
+above what the table's caps gave, and about four above the Alchemy Lab's, which went from
+65% to 80% the same day. The table above is at the shared caps, before the scale, and has
+only the first twelve models. **Not benched at the new share yet**: the bench build runs
+all twenty-four at their scaled caps and prints the load and the cap that would land
+exactly on the share.
 
 The governor stays as a backstop. The audio update runs in an interrupt that preempts the
 control loop, so a block that overran would starve the loop for good: dead panel, stuck
-CV. The update times itself, and above 75% of a block it runs fewer steps (the pitch goes
-flat), recovering below 50%.
+CV. The update times itself, and above 92% of a block it runs fewer steps (the pitch goes
+flat), giving them back only under 70%: at a cap that means once the pitch has come down,
+because letting go sooner would catch again at once and the pitch would wobble. (75% and
+50% until 2026-12-09.)
 
 ## Build and upload
 

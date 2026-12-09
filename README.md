@@ -79,7 +79,7 @@ cmake --build build/revb -j    # build/revb/apps/<app>/<app>.uf2
 
 ## Teensy 4.1 — `teensy_chaos`: Secret
 
-**Secret**, the chaotic-attractor oscillator, on the Teensy Chaos hardware (10 HP: Teensy 4.1, Audio Shield, 128×64 OLED, four CV ins through an ADS1115, X/Y CV outs from an MCP4822). The DSP is the one Secret runs on the Alchemy Lab ([`eurorack_daisy_patch_init/daisy_chaos`](https://github.com/Eight4aWish/eurorack_daisy_patch_init/tree/main/daisy_chaos)), copied into [`libs/chaos_core/`](libs/chaos_core/): twelve RK4 models played by pitch, so V/OCT plays notes and TAME runs from free chaos to a locked tone. It replaced the Chaos firmware on 2026-11-11 (tag `teensy-chaos-final`).
+**Secret**, the chaotic-attractor oscillator, on the Teensy Chaos hardware (10 HP: Teensy 4.1, Audio Shield, 128×64 OLED, four CV ins through an ADS1115, X/Y CV outs from an MCP4822). The DSP is the one Secret runs on the Alchemy Lab ([`eurorack_daisy_patch_init/daisy_chaos`](https://github.com/Eight4aWish/eurorack_daisy_patch_init/tree/main/daisy_chaos)), copied into [`libs/chaos_core/`](libs/chaos_core/): twenty-four RK4 models played by pitch, so V/OCT plays notes and TAME runs from free chaos to a locked tone. A long press opens a menu of four banks of six and the settings (written 2026-12-09; it builds, and is not flashed yet: the module still runs the twelve-model firmware). It replaced the Chaos firmware on 2026-11-11 (tag `teensy-chaos-final`).
 
 - **Panel**: CHAOS (+ MOD CV), CHAR, RATE as TUNE (27.5–880 Hz, + ASGN as a second 1 V/oct input), DEPTH as TAME. CLK is V/OCT, RST is GATE.
 - **BTN**: short press for the next of twelve models; long press for the ENV page (Drone or Gated, attack + decay, sustain + release).
