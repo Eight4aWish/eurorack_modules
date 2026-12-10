@@ -6,8 +6,8 @@
 //
 //   OLED    OLED    BTN
 //   OLED    OLED    X (CVout1)
-//   MOD     CHAOS   Y (CVout2)        Secret: TUNE CV and TUNE (since 2026-12-10)
-//   ASGN    RATE    Audio-L-out       Secret: CHAOS CV and CHAOS
+//   MOD     CHAOS   Y (CVout2)        Secret: CHAOS CV and TUNE (since 2026-12-10)
+//   ASGN    RATE    Audio-L-out       Secret: TAME CV and CHAOS
 //   CLK     CHAR    Audio-R-out
 //   RST     DEPTH   Audio-in
 

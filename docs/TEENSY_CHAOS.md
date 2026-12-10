@@ -18,10 +18,12 @@ are at tag `teensy-chaos-final`.
 
 ## Panel
 
-From the top the pots read **TUNE, CHAOS, CHAR, TAME**, the Alchemy Lab's order (David,
-2026-12-10), each with its CV jack beside it. Until then the top two were the other way
-round, as Chaos had them. **The swap is in the source and builds, but is not flashed to the
-module yet.** The table runs bottom to top. Its first and third columns are the names in the
+From the top the pots read **TUNE, CHAOS, CHAR, TAME**, the Alchemy Lab's order, and the
+jacks read **CHAOS, TAME, V/OCT, GATE**: the Alchemy Lab's four inputs (David, 2026-12-10).
+Until then the top two pots were the other way round, as Chaos had them, and the second
+jack down was a second pitch input (TUNE CV), which is gone. V/OCT, GATE and CHAOS CV are
+on the jacks they always were. **This is in the source and builds, but is not flashed to
+the module yet.** The table runs bottom to top. Its first and third columns are the names in the
 wiring and the code, which are also what the panel printed for Chaos reads (GATE, V/OCT, ASGN
 and CHAOS on the jacks; DEPTH, CHAR, RATE and CHAOS on the pots: David's clips of
 2026-11-12). A panel lettered for Secret is in build123d (`panels/teensy_chaos.py`), with
@@ -31,8 +33,8 @@ STLs to print in its `exports/panels/`:
 | --- | --- | --- | --- |
 | RST | GATE | DEPTH | TAME, none (0) to full (1) |
 | CLK | V/OCT | CHAR | the secondary parameter |
-| ASGN | CHAOS CV, ±5 V sweeps the knob from its centre to either end | RATE | CHAOS, the bifurcation parameter |
-| MOD | TUNE CV, 1 V/oct like CLK | CHAOS | TUNE, 27.5–880 Hz, exponential |
+| ASGN | TAME CV, ±5 V sweeps the knob from its centre to either end | RATE | CHAOS, the bifurcation parameter |
+| MOD | CHAOS CV, ±5 V sweeps the knob from its centre to either end | CHAOS | TUNE, 27.5–880 Hz, exponential |
 
 - **BTN, short press**: the next of the six models in the bank that is playing. Each bank
   keeps its place.
@@ -71,8 +73,8 @@ on GATE starts a note: each channel's attack waits for its next zero crossing, a
 attractor is re-seeded only from silence, so a gate during a release retriggers without a
 jump. Gate thresholds: on at about +1.0 V, off at about +0.7 V.
 
-TAME has no CV jack here; on the Alchemy Lab it has one (J6). ASGN has no counterpart
-there: it is a second V/OCT input, summed with CLK.
+The four CV inputs are the Alchemy Lab's four: V/OCT, GATE, CHAOS CV and TAME CV (its J3 to
+J6). TAME CV is on ASGN, which until 2026-12-10 was a second V/OCT input summed with CLK.
 
 ## Screen
 

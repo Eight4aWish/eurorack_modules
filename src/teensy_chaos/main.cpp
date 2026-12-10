@@ -9,15 +9,16 @@
 //
 // It replaced the Chaos firmware on 2026-11-11 (Chaos is at tag teensy-chaos-final). The
 // names here (RST, CLK, ASGN, MOD; DEPTH, CHAR, RATE, CHAOS) are the wiring's, from the
-// Chaos panel. Since 2026-12-10 the pots read TUNE, CHAOS, CHAR, TAME from the top, the
-// Alchemy Lab's order (David), so the top two rows swapped jobs, each jack with its pot.
-// Bottom to top:
+// Chaos panel. Since 2026-12-10 (David) the pots read TUNE, CHAOS, CHAR, TAME from the
+// top, the Alchemy Lab's order, and the jacks read CHAOS, TAME, V/OCT, GATE from the top:
+// the Alchemy Lab's four inputs. V/OCT, GATE and CHAOS CV are where they always were; the
+// second jack down, once a second pitch input, is TAME CV. Bottom to top:
 //
-//   jack   job                         pot     job
-//   RST    GATE                        DEPTH   TAME, none (0) to full (1)
-//   CLK    V/OCT                       CHAR    the secondary parameter
-//   ASGN   CHAOS CV                    RATE    CHAOS, the bifurcation parameter
-//   MOD    TUNE CV, 1 V/oct like CLK   CHAOS   TUNE, 27.5-880 Hz, exponential
+//   jack   job          pot     job
+//   RST    GATE         DEPTH   TAME, none (0) to full (1)
+//   CLK    V/OCT        CHAR    the secondary parameter
+//   ASGN   TAME CV      RATE    CHAOS, the bifurcation parameter
+//   MOD    CHAOS CV     CHAOS   TUNE, 27.5-880 Hz, exponential
 //
 //   BTN    short press: the next of the six models in the bank that is playing.
 //          Long press: the main menu. There CHAOS moves the highlight through the four
@@ -256,6 +257,7 @@ static constexpr float    ENV_REL_MIN_MS = 2.0f,  ENV_REL_MAX_MS = 4000.0f;
 static constexpr float    TUNE_MIN_HZ    = 27.5f, TUNE_MAX_HZ    = 880.0f;   // A0 to A5
 // CHAOS CV: ±5 V sweeps the knob from its centre to either end, as Secret's J5.
 static constexpr float    CHAOS_CV_PER_V = 0.1f;
+static constexpr float    TAME_CV_PER_V  = 0.1f;    // as the Alchemy Lab: +-5 V sweeps the knob from its centre to either end
 static constexpr uint16_t BTN_LONG_MS    = 500;    // held this long: the main menu, or back
 // How much of an audio block to spend at a model's step cap. chaos_core's caps put the
 // worst block at about 65% of the Alchemy Lab's; the same caps took at most 51% here
@@ -418,8 +420,8 @@ void loop() {
     // CV inputs (ADS1115 AIN0-3: MOD, ASGN, CLK, RST)
     int16_t cv[4];
     adsReadAll(cv);
-    const float tuneCvV  = (CV_MOD_ZERO  - cv[0]) / CV_MOD_CPV;    // MOD  → TUNE, beside its pot
-    const float chaosCvV = (CV_ASGN_ZERO - cv[1]) / CV_ASGN_CPV;   // ASGN → CHAOS, beside its pot
+    const float chaosCvV = (CV_MOD_ZERO  - cv[0]) / CV_MOD_CPV;    // MOD  → CHAOS CV
+    const float tameCvV  = (CV_ASGN_ZERO - cv[1]) / CV_ASGN_CPV;   // ASGN → TAME CV
     const float voctV    = (CV_CLK_ZERO  - cv[2]) / CV_CLK_CPV;    // CLK  → V/OCT
 
     // ── Button and pages ──
@@ -543,8 +545,8 @@ void loop() {
     p.model   = model;
     p.chaos   = algo->chaosMin + clamp01(ctlChaos + chaosCvV * CHAOS_CV_PER_V) * (algo->chaosMax - algo->chaosMin);
     p.charV   = algo->charMin  + ctlChar * (algo->charMax - algo->charMin);
-    p.hz      = expoMap(tuneN, TUNE_MIN_HZ, TUNE_MAX_HZ) * exp2f(voctV + tuneCvV);
-    p.tame    = ctlTame;
+    p.hz      = expoMap(tuneN, TUNE_MIN_HZ, TUNE_MAX_HZ) * exp2f(voctV);
+    p.tame    = clamp01(ctlTame + tameCvV * TAME_CV_PER_V);
     p.atkMs   = expoMap(ctlAd, ENV_ATK_MIN_MS, ENV_ATK_MAX_MS);
     p.decMs   = expoMap(ctlAd, ENV_DEC_MIN_MS, ENV_DEC_MAX_MS);
     p.sustain = ctlSr;
