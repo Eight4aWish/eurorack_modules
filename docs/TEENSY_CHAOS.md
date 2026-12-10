@@ -26,7 +26,7 @@ on the jacks they always were. **This is in the source and builds, but is not fl
 the module yet.** The table runs bottom to top. Its first and third columns are the names in the
 wiring and the code, which are also what the panel printed for Chaos reads (GATE, V/OCT, ASGN
 and CHAOS on the jacks; DEPTH, CHAR, RATE and CHAOS on the pots: David's clips of
-2026-11-12). A panel lettered for Secret is in build123d (`panels/teensy_chaos.py`), with
+2026-11-12). A panel lettered for Secret is in build123d (`panels/teensy_secret.py`), with
 STLs to print in its `exports/panels/`:
 
 | Jack | Job | Pot | Job |
