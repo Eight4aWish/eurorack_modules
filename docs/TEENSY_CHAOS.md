@@ -18,7 +18,10 @@ are at tag `teensy-chaos-final`.
 
 ## Panel
 
-The jacks keep the jobs they had under Chaos. Bottom to top, with the pot beside each:
+The jacks keep the jobs they had under Chaos. Bottom to top, with the pot beside each.
+RST, CLK and MOD are the names in the wiring and the code; the printed panel (David's clips
+of 2026-11-12) reads GATE, V/OCT, ASGN and CHAOS on the four jacks, and DEPTH, CHAR, RATE
+and CHAOS on the pots:
 
 | Jack | Job | Pot | Job |
 | --- | --- | --- | --- |
