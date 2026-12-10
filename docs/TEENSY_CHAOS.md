@@ -22,8 +22,9 @@ From the top the pots read **TUNE, CHAOS, CHAR, TAME**, the Alchemy Lab's order,
 jacks read **CHAOS, TAME, V/OCT, GATE**: the Alchemy Lab's four inputs (David, 2026-12-10).
 Until then the top two pots were the other way round, as Chaos had them, and the second
 jack down was a second pitch input (TUNE CV), which is gone. V/OCT, GATE and CHAOS CV are
-on the jacks they always were. **This is in the source and builds, but is not flashed to
-the module yet.** The table runs bottom to top. Its first and third columns are the names in the
+on the jacks they always were. **Flashed to the module on 2026-12-10** (built at `20b4025`; the port came back
+after the upload); not yet played with the new layout, and the module still wears the
+Chaos panel. The table runs bottom to top. Its first and third columns are the names in the
 wiring and the code, which are also what the panel printed for Chaos reads (GATE, V/OCT, ASGN
 and CHAOS on the jacks; DEPTH, CHAR, RATE and CHAOS on the pots: David's clips of
 2026-11-12). A panel lettered for Secret is in build123d (`panels/teensy_secret.py`), with
