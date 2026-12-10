@@ -8,13 +8,16 @@
 // platform layer: panel, jacks, the audio callback, the load governor and the screen.
 //
 // It replaced the Chaos firmware on 2026-11-11 (Chaos is at tag teensy-chaos-final). The
-// jacks keep the jobs they had under Chaos; the pots beside them, bottom to top:
+// names here (RST, CLK, ASGN, MOD; DEPTH, CHAR, RATE, CHAOS) are the wiring's, from the
+// Chaos panel. Since 2026-12-10 the pots read TUNE, CHAOS, CHAR, TAME from the top, the
+// Alchemy Lab's order (David), so the top two rows swapped jobs, each jack with its pot.
+// Bottom to top:
 //
 //   jack   job                         pot     job
 //   RST    GATE                        DEPTH   TAME, none (0) to full (1)
 //   CLK    V/OCT                       CHAR    the secondary parameter
-//   ASGN   TUNE CV, 1 V/oct like CLK   RATE    TUNE, 27.5-880 Hz, exponential
-//   MOD    CHAOS CV                    CHAOS   the bifurcation parameter
+//   ASGN   CHAOS CV                    RATE    CHAOS, the bifurcation parameter
+//   MOD    TUNE CV, 1 V/oct like CLK   CHAOS   TUNE, 27.5-880 Hz, exponential
 //
 //   BTN    short press: the next of the six models in the bank that is playing.
 //          Long press: the main menu. There CHAOS moves the highlight through the four
@@ -29,7 +32,7 @@
 //                           Hindmarsh-Rose
 //          SETTINGS holds the envelope: CHAOS chooses Drone or Gated, CHAR sets attack +
 //          decay and DEPTH sustain + release; any press goes back to the play screen.
-//          RATE stays TUNE on every page, and the sound carries on. After a page change
+//          TUNE stays TUNE on every page, and the sound carries on. After a page change
 //          the other three pots wait to be turned past their value (pickup).
 //   X, Y   the attractor's raw state, as CV; audio L and R carry X and Y.
 //   Audio in is not used yet.
@@ -408,14 +411,15 @@ void loop() {
     int praw[4] = { readPot(PIN_CHAOS), readPot(PIN_RATE), readPot(PIN_CHAR), readPot(PIN_DEPTH) };
     if (!psInit) { for (int i = 0; i < 4; i++) ps[i] = praw[i]; psInit = true; }
     for (int i = 0; i < 4; i++) ps[i] += (praw[i] - ps[i]) * 0.2f;
-    const float chaosN = ps[0] / 1023.0f, tuneN = ps[1] / 1023.0f;
+    // The top pot (wired as CHAOS) is TUNE and the second (wired as RATE) is CHAOS.
+    const float tuneN = ps[0] / 1023.0f, chaosN = ps[1] / 1023.0f;
     const float charN  = ps[2] / 1023.0f, depthN = ps[3] / 1023.0f;
 
     // CV inputs (ADS1115 AIN0-3: MOD, ASGN, CLK, RST)
     int16_t cv[4];
     adsReadAll(cv);
-    const float chaosCvV = (CV_MOD_ZERO  - cv[0]) / CV_MOD_CPV;    // MOD  → CHAOS
-    const float tuneCvV  = (CV_ASGN_ZERO - cv[1]) / CV_ASGN_CPV;   // ASGN → TUNE
+    const float tuneCvV  = (CV_MOD_ZERO  - cv[0]) / CV_MOD_CPV;    // MOD  → TUNE, beside its pot
+    const float chaosCvV = (CV_ASGN_ZERO - cv[1]) / CV_ASGN_CPV;   // ASGN → CHAOS, beside its pot
     const float voctV    = (CV_CLK_ZERO  - cv[2]) / CV_CLK_CPV;    // CLK  → V/OCT
 
     // ── Button and pages ──

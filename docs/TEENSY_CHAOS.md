@@ -18,17 +18,21 @@ are at tag `teensy-chaos-final`.
 
 ## Panel
 
-The jacks keep the jobs they had under Chaos. Bottom to top, with the pot beside each.
-RST, CLK and MOD are the names in the wiring and the code; the printed panel (David's clips
-of 2026-11-12) reads GATE, V/OCT, ASGN and CHAOS on the four jacks, and DEPTH, CHAR, RATE
-and CHAOS on the pots:
+From the top the pots read **TUNE, CHAOS, CHAR, TAME**, the Alchemy Lab's order (David,
+2026-12-10), each with its CV jack beside it. Until then the top two were the other way
+round, as Chaos had them. **The swap is in the source and builds, but is not flashed to the
+module yet.** The table runs bottom to top. Its first and third columns are the names in the
+wiring and the code, which are also what the panel printed for Chaos reads (GATE, V/OCT, ASGN
+and CHAOS on the jacks; DEPTH, CHAR, RATE and CHAOS on the pots: David's clips of
+2026-11-12). A panel lettered for Secret is in build123d (`panels/teensy_chaos.py`), with
+STLs to print in its `exports/panels/`:
 
 | Jack | Job | Pot | Job |
 | --- | --- | --- | --- |
 | RST | GATE | DEPTH | TAME, none (0) to full (1) |
 | CLK | V/OCT | CHAR | the secondary parameter |
-| ASGN | TUNE CV, 1 V/oct like CLK | RATE | TUNE, 27.5–880 Hz, exponential |
-| MOD | CHAOS CV, ±5 V sweeps the knob from its centre to either end | CHAOS | the bifurcation parameter |
+| ASGN | CHAOS CV, ±5 V sweeps the knob from its centre to either end | RATE | CHAOS, the bifurcation parameter |
+| MOD | TUNE CV, 1 V/oct like CLK | CHAOS | TUNE, 27.5–880 Hz, exponential |
 
 - **BTN, short press**: the next of the six models in the bank that is playing. Each bank
   keeps its place.
@@ -48,9 +52,9 @@ and CHAOS on the pots:
 
   A and B are the twelve on the Alchemy Lab's B1, C and D the twelve on its B2.
 - **SETTINGS** holds the envelope. There CHAOS chooses **Drone** (below 45% of its travel)
-  or **Gated** (above 55%), once it has been moved; CHAR sets attack + decay and DEPTH
+  or **Gated** (above 55%), once it has been moved; CHAR sets attack + decay and TAME's pot
   sustain + release. Any press goes back to the play screen.
-- RATE stays TUNE on every page, and the sound carries on. After a page change the other
+- TUNE stays TUNE on every page, and the sound carries on. After a page change the other
   three pots wait to be turned past their stored value before they take over (pickup).
 
 The menu, the banks and the second twelve models were written on 2026-12-09, David's
