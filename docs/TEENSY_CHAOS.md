@@ -54,7 +54,8 @@ and CHAOS on the pots:
   three pots wait to be turned past their stored value before they take over (pickup).
 
 The menu, the banks and the second twelve models were written on 2026-12-09, David's
-design, and flashed to his module the same day after the bench below. Not played yet. (The
+design, and flashed to his module the same day after the bench below. Played by David on 2026-12-10:
+"teensy menu works fine". (The
 firmware of 2026-11-11 had twelve models: short press for the next, long press for the
 envelope page.)
 - **X, Y**: the attractor's raw state as CV, ±5 V. **Audio L and R** carry X and Y,
