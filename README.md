@@ -81,7 +81,7 @@ cmake --build build/revb -j    # build/revb/apps/<app>/<app>.uf2
 
 **Secret**, the chaotic-attractor oscillator, on the Teensy Chaos hardware (10 HP: Teensy 4.1, Audio Shield, 128×64 OLED, four CV ins through an ADS1115, X/Y CV outs from an MCP4822). The DSP is the one Secret runs on the Alchemy Lab ([`eurorack_daisy_patch_init/daisy_chaos`](https://github.com/Eight4aWish/eurorack_daisy_patch_init/tree/main/daisy_chaos)), copied into [`libs/chaos_core/`](libs/chaos_core/): twenty-four RK4 models played by pitch, so V/OCT plays notes and TAME runs from free chaos to a locked tone. A long press opens a menu of four banks of six and the settings (on the module since 2026-12-09). It replaced the Chaos firmware on 2026-11-11 (tag `teensy-chaos-final`).
 
-- **Panel**: from the top the pots are TUNE, CHAOS, CHAR and TAME, and the jacks CHAOS CV, TAME CV, V/OCT and GATE. TUNE spans 55–440 Hz and settles on the nearest semitone when the knob stops (in the source since 2026-12-12; 27.5–880 Hz with no settle before).
+- **Panel**: from the top the pots are TUNE, CHAOS, CHAR and TAME, and the jacks CHAOS CV, TAME CV, V/OCT and GATE. TUNE spans 55–440 Hz and settles on the nearest semitone when the knob stops (on the module since 2026-12-12; 27.5–880 Hz with no settle before).
 - **BTN**: short press for the next of the six models in the bank; long press for the main menu (banks A to D, and Settings, which holds the envelope: Drone or Gated, attack + decay, sustain + release).
 - **Gated**: notes start at a zero crossing, and the attractor re-seeds only from silence.
 - **Screen**: phase-space plot, model, the pitch playing, TAME and peak CPU; off after 20 s untouched.

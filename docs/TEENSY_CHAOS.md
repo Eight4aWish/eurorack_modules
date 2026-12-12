@@ -37,8 +37,8 @@ STLs to print in its `exports/panels/`:
 | ASGN | TAME CV, ±5 V sweeps the knob from its centre to either end | RATE | CHAOS, the bifurcation parameter |
 | MOD | CHAOS CV, ±5 V sweeps the knob from its centre to either end | CHAOS | TUNE, 55–440 Hz (A1 to A4), exponential, settling on the nearest semitone when the knob stops |
 
-**TUNE, in the source since 2026-12-12 and not yet flashed:** three octaves where it ran five
-(27.5–880 Hz, which is what the module plays until it is flashed). While the knob turns the
+**TUNE, flashed to the module on 2026-12-12** (built at `f5bee8f`; the port came back after
+the upload; not yet played): three octaves where it ran five (27.5–880 Hz). While the knob turns the
 pitch follows it; a quarter of a second after it stops, the pitch glides onto the nearest
 semitone and stays there. V/OCT adds to it unquantised and reaches the octaves above and
 below. David's decision, after finding the five-octave knob hard to tune by: a count of this
