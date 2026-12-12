@@ -18,7 +18,8 @@
 //   RST    GATE         DEPTH   TAME, none (0) to full (1)
 //   CLK    V/OCT        CHAR    the secondary parameter
 //   ASGN   TAME CV      RATE    CHAOS, the bifurcation parameter
-//   MOD    CHAOS CV     CHAOS   TUNE, 27.5-880 Hz, exponential
+//   MOD    CHAOS CV     CHAOS   TUNE, 55-440 Hz (A1-A4), exponential; it settles on the
+//                               nearest semitone when the knob stops (chaos_core/TuneKnob.h)
 //
 //   BTN    short press: the next of the six models in the bank that is playing.
 //          Long press: the main menu. There CHAOS moves the highlight through the four
@@ -49,6 +50,7 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include "chaos_core/Registry.h"   // ChaosBase, the models, algos[] / N_ALGOS, kFamily
+#include "chaos_core/TuneKnob.h"   // TUNE: three octaves, and a note when it stops
 #include "chaos_core/Voice.h"      // platform-free voice: pitch, TAME, envelope, output
 #include "teensy_chaos/pins.h"
 
@@ -254,7 +256,6 @@ static constexpr uint8_t LINE_OUT_LEVEL = 13;
 static constexpr float    ENV_ATK_MIN_MS = 0.5f,  ENV_ATK_MAX_MS = 1000.0f;
 static constexpr float    ENV_DEC_MIN_MS = 2.0f,  ENV_DEC_MAX_MS = 2000.0f;
 static constexpr float    ENV_REL_MIN_MS = 2.0f,  ENV_REL_MAX_MS = 4000.0f;
-static constexpr float    TUNE_MIN_HZ    = 27.5f, TUNE_MAX_HZ    = 880.0f;   // A0 to A5
 // CHAOS CV: ±5 V sweeps the knob from its centre to either end, as Secret's J5.
 static constexpr float    CHAOS_CV_PER_V = 0.1f;
 static constexpr float    TAME_CV_PER_V  = 0.1f;    // as the Alchemy Lab: +-5 V sweeps the knob from its centre to either end
@@ -545,7 +546,13 @@ void loop() {
     p.model   = model;
     p.chaos   = algo->chaosMin + clamp01(ctlChaos + chaosCvV * CHAOS_CV_PER_V) * (algo->chaosMax - algo->chaosMin);
     p.charV   = algo->charMin  + ctlChar * (algo->charMax - algo->charMin);
-    p.hz      = expoMap(tuneN, TUNE_MIN_HZ, TUNE_MAX_HZ) * exp2f(voctV);
+    // TUNE follows the pot while it turns and settles on the nearest semitone when it
+    // stops; V/OCT adds to it unquantised.
+    static TuneKnob tuneKnob;
+    static uint32_t tuneUs = micros();
+    const uint32_t  nowUs  = micros();
+    p.hz      = tuneKnob.update(tuneN, (nowUs - tuneUs) * 0.001f) * exp2f(voctV);
+    tuneUs    = nowUs;
     p.tame    = clamp01(ctlTame + tameCvV * TAME_CV_PER_V);
     p.atkMs   = expoMap(ctlAd, ENV_ATK_MIN_MS, ENV_ATK_MAX_MS);
     p.decMs   = expoMap(ctlAd, ENV_DEC_MIN_MS, ENV_DEC_MAX_MS);

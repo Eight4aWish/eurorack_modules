@@ -11,7 +11,9 @@ with Secret on the Alchemy Lab, and its README there is the documentation: the m
 the step caps, TAME, the divergence guard and the host tools that measure them.
 
 Copied on 2026-12-09 from that repo's commit `10c7df8` (*Secret: 80% of a block at the
-step cap, and the four families in the registry*), and first on 2026-11-11 from `f1e8ca8`,
+step cap, and the four families in the registry*), and first on 2026-11-11 from `f1e8ca8`;
+`TuneKnob.h` (the TUNE pot's law) came on 2026-12-12 from `84a5074`, where the other files
+are unchanged since `10c7df8`,
 for Secret on the Teensy Chaos hardware
 ([`src/teensy_chaos/`](../../src/teensy_chaos/main.cpp)). Only what the firmware
 compiles came across: `include/chaos_core/` without `Candidates.h` and its tables, and
@@ -22,7 +24,7 @@ To bring it up to date, copy the same files again and change the commit above:
 ```sh
 SRC=../eurorack_daisy_patch_init/common/chaos_core
 for f in Attractors.h Bank2.h SecondTwelve.h ChaosBase.h OdeModel.h PitchTables.h PitchTablesBank2.h \
-         PitchTablesSecondTwelve.h Registry.h Voice.h; do
+         PitchTablesSecondTwelve.h Registry.h TuneKnob.h Voice.h; do
   cp "$SRC/include/chaos_core/$f" libs/chaos_core/include/chaos_core/
 done
 cp "$SRC/src/Registry.cpp" libs/chaos_core/src/

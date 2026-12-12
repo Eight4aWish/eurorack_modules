@@ -35,7 +35,16 @@ STLs to print in its `exports/panels/`:
 | RST | GATE | DEPTH | TAME, none (0) to full (1) |
 | CLK | V/OCT | CHAR | the secondary parameter |
 | ASGN | TAME CV, ±5 V sweeps the knob from its centre to either end | RATE | CHAOS, the bifurcation parameter |
-| MOD | CHAOS CV, ±5 V sweeps the knob from its centre to either end | CHAOS | TUNE, 27.5–880 Hz, exponential |
+| MOD | CHAOS CV, ±5 V sweeps the knob from its centre to either end | CHAOS | TUNE, 55–440 Hz (A1 to A4), exponential, settling on the nearest semitone when the knob stops |
+
+**TUNE, in the source since 2026-12-12 and not yet flashed:** three octaves where it ran five
+(27.5–880 Hz, which is what the module plays until it is flashed). While the knob turns the
+pitch follows it; a quarter of a second after it stops, the pitch glides onto the nearest
+semitone and stays there. V/OCT adds to it unquantised and reaches the octaves above and
+below. David's decision, after finding the five-octave knob hard to tune by: a count of this
+10-bit pot was 6 cents. The law is `chaos_core/TuneKnob.h`, the Alchemy Lab's too; the
+measurement of which models hold a note is in `eurorack_daisy_patch_init`'s `docs/SECRET.md`
+("Tuning by the knob").
 
 - **BTN, short press**: the next of the six models in the bank that is playing. Each bank
   keeps its place.
