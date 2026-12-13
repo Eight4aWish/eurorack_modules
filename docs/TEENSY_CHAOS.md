@@ -38,8 +38,8 @@ STLs to print in its `exports/panels/`:
 | MOD | CHAOS CV, ±5 V sweeps the knob from its centre to either end | CHAOS | TUNE, a fine tune: two semitones either side of C3 at its centre, unquantised |
 
 **TUNE is a fine tune, flashed to the module on 2026-12-13** (built at `af6b0f9`; the port
-came back after the upload; not yet played here, and played on the Alchemy Lab the same
-day: "that works"). Two semitones either
+came back after the upload). David, that day, of both modules: "the tuning work really
+well". Two semitones either
 side of the pot's centre, even in cents and unquantised: a count of the pot is 0.4 cents.
 The centre is C3 (130.81 Hz) with 0 V on V/OCT, and V/OCT sets the note and the octave.
 While the pot is being turned the bottom row of the screen reads the trim in cents
@@ -51,11 +51,10 @@ or down further than that I would mess with the thing which is creating the 1v/o
 information." The record is `eurorack_daisy_patch_init`'s `docs/SECRET.md`, "Tuning by
 the knob".
 
-**Also from that play (David, 2026-12-13), open:** "the teensy version banks are actually
-a pain to navigate to and having the selection between gated and drone type behaviour is
-fiddly too", and "I perceive some noise issues associated with using the envelope on the
-teensy version that I don't see on the alchemy lab version". Nothing is changed for
-either yet. On the noise, what is measured: this board's output sits at −85.5 dB(A) with
+**Also from that play (David, 2026-12-13):** the menu, which is gone (below), and, still
+open, "I perceive some noise issues associated with using the envelope on the teensy
+version that I don't see on the alchemy lab version". Nothing is changed for the noise
+yet. What is measured: this board's output sits at −85.5 dB(A) with
 the screen off and about 11 dB worse with it on, a 5.7 kHz line (below, "Screen"), and
 the envelope is a digital VCA ahead of the codec, so between gated notes that floor is
 all there is to hear. Whether that is what he hears is not yet known.
@@ -69,34 +68,43 @@ below. David's decision, after finding the five-octave knob hard to tune by: a c
 measurement of which models hold a note is in `eurorack_daisy_patch_init`'s `docs/SECRET.md`
 ("Tuning by the knob").
 
-- **BTN, short press**: the next of the six models in the bank that is playing. Each bank
-  keeps its place.
-- **BTN, long press**: the main menu, which appears while the button is still held. **CHAOS
-  moves the highlight** through the four banks and SETTINGS; a short press opens the one
-  highlighted, and a long press goes back with nothing changed. The menu opens on the bank
-  that is playing, and CHAOS does not move the highlight until it has been turned.
-- **A bank** opens straight onto the play screen, at the model it was left on. The banks
-  are the four families of Secret's twenty-four models (`kFamily` in `chaos_core`):
+**One button, three lengths of press** (David, 2026-12-13; flashed that day, built at the
+commit after `aa7b2da`, the port came back; not yet played). Each acts when the button is
+let go, so a longer hold never does the shorter one's job on the way, and from half a second
+the screen says what letting go will do (`LET GO FOR` and `WILD`, `PITCHED`, `ENVELOPE` or
+`PLAY`).
 
-  | Bank | Models |
+| Press | On the play screen | On the envelope page |
+| --- | --- | --- |
+| Tap | the next of the twelve models in the list that is playing | Drone or Gated |
+| Hold, half a second | the other list, at the model it was left on | back to the play screen |
+| Longer hold, a second and a half | the envelope page | back to the play screen |
+
+- **The two lists are the Alchemy Lab's two buttons**, in its order (`kPanel` in
+  `chaos_core`):
+
+  | List | Models |
   | --- | --- |
-  | **A LOOPS** | Rossler, Coupled Rossler, Sprott K, Colpitts, Van der Pol, Moore-Spiegel |
-  | **B DRIVEN** | Duffing, Ueda, Pendulum, Brusselator, Aizawa, Thomas |
-  | **C BUTTERFLIES** | Lorenz, Lorenz-Lu-Chen, Shimizu-Morioka, Rikitake, Chua, Arneodo |
-  | **D WILD** | Genesio-Tesi, Sprott P, Sprott G, Sprott H, Dadras, Hindmarsh-Rose |
+  | **PITCHED** | Rossler, Van der Pol, Sprott K, Ueda, Duffing, Coupled Rossler, Pendulum, Aizawa, Moore-Spiegel, Brusselator, Colpitts, Thomas |
+  | **WILD** | Genesio-Tesi, Sprott P, Lorenz, Chua, Sprott G, Shimizu-Morioka, Rikitake, Lorenz-Lu-Chen, Arneodo, Dadras, Sprott H, Hindmarsh-Rose |
 
-  A and B are the twelve on the Alchemy Lab's B1, C and D the twelve on its B2.
-- **SETTINGS** holds the envelope. There CHAOS chooses **Drone** (below 45% of its travel)
-  or **Gated** (above 55%), once it has been moved; CHAR sets attack + decay and TAME's pot
-  sustain + release. Any press goes back to the play screen.
-- TUNE stays TUNE on every page, and the sound carries on. After a page change the other
-  three pots wait to be turned past their stored value before they take over (pickup).
+- **The envelope page**: a tap switches between **Drone** and **Gated**; CHAR sets attack +
+  decay and TAME's pot sustain + release.
+- TUNE and CHAOS are themselves on both pages, and the sound carries on. After a page
+  change CHAR and TAME's pot wait to be turned past their stored value before they take
+  over (pickup).
 
-The menu, the banks and the second twelve models were written on 2026-12-09, David's
-design, and flashed to his module the same day after the bench below. Played by David on 2026-12-10:
-"teensy menu works fine". (The
-firmware of 2026-11-11 had twelve models: short press for the next, long press for the
-envelope page.)
+Why: the main menu of 2026-12-09 (long press, CHAOS moving a highlight through four banks
+of six and SETTINGS, David's design, "works fine" on 2026-12-10) did not survive playing.
+David, 2026-12-13: "the teensy version banks are actually a pain to navigate to and having
+the selection between gated and drone type behaviour is fiddly too"; then "I would like to
+scrap the patch menu. I want the same two banks of twelve that we have on the alchemy lab.
+I want a long press to toggle into and out of the mode which allows me to select the
+gate/drone and set the AD and SR", with tap, hold and longer hold his proposal for the
+three jobs. Double taps were ruled out (stepping fast through twelve models is rapid
+tapping), as were waiting for a gate (no way back to a drone) and the button as a shift
+with a knob (two hands, and it fights timed holds). The two hold times are first guesses
+(`BTN_HOLD_MS`, `BTN_LONG_MS`). The menu firmware is `aa7b2da` and before.
 - **X, Y**: the attractor's raw state as CV, ±5 V. **Audio L and R** carry X and Y,
   through the soft limiter, at the eurorack ±5 V level (line out 13).
 - **Audio in**: not used yet.
@@ -111,16 +119,16 @@ J6). TAME CV is on ASGN, which until 2026-12-10 was a second V/OCT input summed 
 
 ## Screen
 
-- Top half: the phase-space plot (X against Y), the bank and the place in it top left
-  (`B3` is DRIVEN's third), and the peak
+- Top half: the phase-space plot (X against Y), the list and the place in it top left
+  (`P3` is PITCHED's third, `W12` WILD's last), and the peak
   audio-update load since the last model change top right. `!` before the load figure
   means the governor (below) is holding the pitch down.
 - Below it, the model name (`GATE` at the right when Gated), CHAOS and CHAR in the model's
   own units, the pitch playing, and TAME. The pitch is the one actually playing, so it
   reads lower than the note asked for when a model's step cap holds it.
-- The settings page shows the envelope's mode, attack, decay, sustain and release.
-- The menu takes the whole screen: five rows, the highlighted one inverted, each bank
-  with the number of the model it is on, and `*` by the bank that is playing.
+- The envelope page shows the envelope's mode, attack, decay, sustain and release.
+- While the button is held past half a second, the rows under the plot read `LET GO FOR`
+  and, large, what letting go will do.
 - After 20 s with no knob or button moved, the screen goes fully off, display and charge
   pump, and the first touch wakes it. The noise test
   (`eurorack_electronics/docs/noise_test.md`) measured the panel, when powered, at about

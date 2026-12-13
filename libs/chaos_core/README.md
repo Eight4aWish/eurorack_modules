@@ -2,7 +2,7 @@
 
 The chaotic-attractor DSP behind **Secret**: twenty-four RK4 models, `Voice` (pitch in
 Hz, TAME, the gated envelope, DC blocking, the limiter) and the registry, with its panel
-orders: two lists of twelve for the Alchemy Lab, four families of six for the banks here. Its
+orders: two lists of twelve, one to a button on the Alchemy Lab and the two lists here since 2026-12-13, and four families of six (this firmware's banks until then). Its
 only dependency is `<math.h>`.
 
 This is a copy. The library is developed in

@@ -22,21 +22,20 @@
 //                               its centre, unquantised (chaos_core/TuneKnob.h). V/OCT
 //                               sets the note and the octave.
 //
-//   BTN    short press: the next of the six models in the bank that is playing.
-//          Long press: the main menu. There CHAOS moves the highlight through the four
-//          banks and SETTINGS, a short press opens the one highlighted and a long press
-//          goes back with nothing changed. A bank opens straight onto the play screen,
-//          at the model it was left on. The banks are chaos_core's four families:
-//            A LOOPS        Rossler, Coupled Rossler, Sprott K, Colpitts, Van der Pol,
-//                           Moore-Spiegel
-//            B DRIVEN       Duffing, Ueda, Pendulum, Brusselator, Aizawa, Thomas
-//            C BUTTERFLIES  Lorenz, Lorenz-Lu-Chen, Shimizu-Morioka, Rikitake, Chua, Arneodo
-//            D WILD         Genesio-Tesi, Sprott P, Sprott G, Sprott H, Dadras,
-//                           Hindmarsh-Rose
-//          SETTINGS holds the envelope: CHAOS chooses Drone or Gated, CHAR sets attack +
-//          decay and DEPTH sustain + release; any press goes back to the play screen.
-//          TUNE stays TUNE on every page, and the sound carries on. After a page change
-//          the other three pots wait to be turned past their value (pickup).
+//   BTN    One button, three lengths of press, each acting when it is let go; from half a
+//          second the screen says what letting go will do.
+//          Tap: the next of the twelve models in the list that is playing.
+//          Hold (half a second): the other list, at the model it was left on. The lists
+//          are the Alchemy Lab's two buttons (chaos_core's kPanel), in its order:
+//            PITCHED  Rossler, Van der Pol, Sprott K, Ueda, Duffing, Coupled Rossler,
+//                     Pendulum, Aizawa, Moore-Spiegel, Brusselator, Colpitts, Thomas
+//            WILD     Genesio-Tesi, Sprott P, Lorenz, Chua, Sprott G, Shimizu-Morioka,
+//                     Rikitake, Lorenz-Lu-Chen, Arneodo, Dadras, Sprott H, Hindmarsh-Rose
+//          Longer hold (a second and a half): the envelope page. There a tap switches
+//          between Drone and Gated, CHAR sets attack + decay and DEPTH sustain +
+//          release, and a hold of either length goes back to the play screen.
+//          TUNE and CHAOS are themselves on both pages, and the sound carries on. After
+//          a page change CHAR and DEPTH wait to be turned past their value (pickup).
 //   X, Y   the attractor's raw state, as CV; audio L and R carry X and Y.
 //   Audio in is not used yet.
 //
@@ -50,7 +49,7 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include "chaos_core/Registry.h"   // ChaosBase, the models, algos[] / N_ALGOS, kFamily
+#include "chaos_core/Registry.h"   // ChaosBase, the models, algos[] / N_ALGOS, kPanel
 #include "chaos_core/TuneKnob.h"   // TUNE: a fine tune, a whole tone either way
 #include "chaos_core/Voice.h"      // platform-free voice: pitch, TAME, envelope, output
 #include "teensy_chaos/pins.h"
@@ -260,7 +259,8 @@ static constexpr float    ENV_REL_MIN_MS = 2.0f,  ENV_REL_MAX_MS = 4000.0f;
 // CHAOS CV: ±5 V sweeps the knob from its centre to either end, as Secret's J5.
 static constexpr float    CHAOS_CV_PER_V = 0.1f;
 static constexpr float    TAME_CV_PER_V  = 0.1f;    // as the Alchemy Lab: +-5 V sweeps the knob from its centre to either end
-static constexpr uint16_t BTN_LONG_MS    = 500;    // held this long: the main menu, or back
+static constexpr uint16_t BTN_HOLD_MS    = 500;    // held this long: the other list, or back from the envelope
+static constexpr uint16_t BTN_LONG_MS    = 1500;   // held this long: the envelope page
 // How much of an audio block to spend at a model's step cap. chaos_core's caps put the
 // worst block at about 65% of the Alchemy Lab's; the same caps took at most 51% here
 // (bench, 2026-11-11). Scaled so this chip spends about 80%: every model's top note is
@@ -284,9 +284,9 @@ static inline float expoMap(float norm, float lo, float hi) {
 }
 static inline float clamp01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
 
-// Soft takeover for the ENV page. There CHAOS/CHAR/DEPTH change meaning (Drone or
-// Gated / AD / SR), so on a page switch their pots stay inactive until each crosses
-// (or matches) the stored value of what it now sets.
+// Soft takeover for the envelope page. There CHAR and DEPTH change meaning (AD and
+// SR), so on a page switch their pots stay inactive until each crosses (or matches)
+// the stored value of what it now sets. (Slot 0 was CHAOS, which no longer changes.)
 struct Pickup3 { bool caught[3] = {true, true, true}; float ref[3] = {0, 0, 0}; };
 static void pickup3_arm(Pickup3& pk, float a, float b, float c) {
     pk.ref[0] = a; pk.ref[1] = b; pk.ref[2] = c;
@@ -427,70 +427,53 @@ void loop() {
     const float voctV    = (CV_CLK_ZERO  - cv[2]) / CV_CLK_CPV;    // CLK  → V/OCT
 
     // ── Button and pages ──
-    // PLAY: short press steps through the bank's six, long press opens the menu.
-    // MENU: CHAOS moves the highlight, short press opens it, long press goes back.
-    // SETTINGS (the envelope): any press goes back to PLAY.
-    enum Page : uint8_t { PAGE_PLAY, PAGE_MENU, PAGE_SETTINGS };
+    // Three lengths of press, each acting on release, so a longer hold never does the
+    // shorter one's job on the way. PLAY: tap = the next model, hold = the other list,
+    // longer hold = the envelope page. ENVELOPE: tap = Drone or Gated, any hold = back.
+    enum Page : uint8_t { PAGE_PLAY, PAGE_ENV };
     static Page     page      = PAGE_PLAY;
-    static uint8_t  bank      = 0;                         // family A-D
-    static uint8_t  slot[kFamilies] = {0, 0, 0, 0};        // each bank keeps its place
-    static uint8_t  menuSel   = 0;                         // 0-3 the banks, 4 SETTINGS
-    static bool     lastBtn   = false, longFired = false;
+    static uint8_t  list      = LIST_PITCHED;              // PITCHED or WILD
+    static uint8_t  slot[kLists] = {0, 0};                 // each list keeps its place
+    static bool     gated     = false;   // Drone by default: it sounds with nothing patched
+    static bool     lastBtn   = false;
     static uint32_t btnDownMs = 0;
+    static uint8_t  holdStage = 0;       // while held: 0 a tap so far, 1 a hold, 2 a longer hold
     static Pickup3  pagePickup;
-    // CHAOS chooses in the menu and on the settings page. Latch what it would choose
-    // until the pot is actually moved there: the menu opens on the bank that is playing
-    // wherever the pot sits, and opening SETTINGS just to look, with CHAOS past halfway,
-    // would otherwise switch to Gated on entry: silence, with nothing in GATE.
-    static float    chooseRef  = 0.0f;
-    static bool     chooseLive = false;
+    static uint32_t lastDisp  = 0;       // here so a change of holdStage can redraw at once
 
-    // A long press acts as soon as it is long enough, not on release, so the menu
-    // appears under the finger. The release after it does nothing.
     const bool btn = !digitalRead(PIN_BTN);
-    bool shortPress = false, longPress = false;
-    if (btn && !lastBtn) { btnDownMs = millis(); longFired = false; }
-    if (btn && !longFired && millis() - btnDownMs >= BTN_LONG_MS) { longFired = true; longPress = true; }
-    if (!btn && lastBtn && !longFired && millis() - btnDownMs > 20) shortPress = true;   // debounce
+    bool tap = false, hold = false, longHold = false;
+    if (btn && !lastBtn) { btnDownMs = millis(); holdStage = 0; }
+    if (btn) {
+        const uint32_t held = millis() - btnDownMs;
+        const uint8_t  st   = held >= BTN_LONG_MS ? 2 : (held >= BTN_HOLD_MS ? 1 : 0);
+        if (st != holdStage) { holdStage = st; lastDisp = 0; }   // the prompt, now
+    }
+    if (!btn && lastBtn) {
+        if (holdStage == 2)                    longHold = true;
+        else if (holdStage == 1)               hold = true;
+        else if (millis() - btnDownMs > 20)    tap = true;       // debounce
+        holdStage = 0; lastDisp = 0;
+    }
     lastBtn = btn;
 
-    // CHAOS, CHAR and DEPTH change meaning with the page, so on every change they are
-    // held until re-caught, and CHAOS does not choose until it has been moved.
+    // CHAR and DEPTH change meaning with the page, so on every change they are held
+    // until re-caught.
     auto goTo = [&](Page next) {
         page = next;
-        pickup3_arm(pagePickup, chaosN, charN, depthN);
-        chooseRef = chaosN; chooseLive = false;
+        pickup3_arm(pagePickup, 0.0f, charN, depthN);
     };
-    if (!chooseLive && fabsf(chaosN - chooseRef) > 0.05f) chooseLive = true;
 
     if (page == PAGE_PLAY) {
-        if (shortPress) {
-            slot[bank] = (slot[bank] + 1) % kFamilySize;
-            AudioProcessorUsageMaxReset();                   // peak CPU is per model
-        }
-        if (longPress) { menuSel = bank; goTo(PAGE_MENU); }
-    } else if (page == PAGE_MENU) {
-        if (chooseLive) {
-            // Five equal zones across the pot, each held a little past its edge so the
-            // highlight doesn't flicker between two rows.
-            const float pos = chaosN * (kFamilies + 1);
-            if (fabsf(pos - (menuSel + 0.5f)) > 0.6f)
-                menuSel = (uint8_t)constrain((int)pos, 0, (int)kFamilies);
-        }
-        if (shortPress) {
-            if (menuSel < kFamilies) {
-                if (bank != menuSel) { bank = menuSel; AudioProcessorUsageMaxReset(); }
-                goTo(PAGE_PLAY);
-            } else {
-                goTo(PAGE_SETTINGS);
-            }
-        }
-        if (longPress) goTo(PAGE_PLAY);                      // back, nothing changed
+        if (tap)      { slot[list] = (slot[list] + 1) % kListSize; AudioProcessorUsageMaxReset(); }   // peak CPU is per model
+        if (hold)     { list ^= 1;                                 AudioProcessorUsageMaxReset(); }
+        if (longHold) goTo(PAGE_ENV);
     } else {
-        if (shortPress || longPress) goTo(PAGE_PLAY);
+        if (tap)              gated = !gated;
+        if (hold || longHold) goTo(PAGE_PLAY);
     }
-    const uint8_t model   = kFamily[bank][slot[bank]];
-    const bool    envPage = (page == PAGE_SETTINGS);
+    const uint8_t model   = kPanel[list][slot[list]];
+    const bool    envPage = (page == PAGE_ENV);
 
     // ── Screen auto-off ──
     // The noise test (eurorack_electronics/docs/noise_test.md) measured the panel, when powered,
@@ -521,19 +504,14 @@ void loop() {
     // ── Control state, as 0..1 norms so it survives model and page switches ──
     static float ctlChaos = 0.5f, ctlChar = 0.3f, ctlTame = 0.0f;
     static float ctlAd    = 0.3f, ctlSr   = 0.4f;
-    static bool  gated    = false;   // Drone by default: it sounds with nothing patched
+    ctlChaos = chaosN;                   // CHAOS is CHAOS on both pages
     if (page == PAGE_PLAY) {
-        if (pickup3_update(pagePickup, 0, chaosN, ctlChaos)) ctlChaos = chaosN;
         if (pickup3_update(pagePickup, 1, charN,  ctlChar))  ctlChar  = charN;
         if (pickup3_update(pagePickup, 2, depthN, ctlTame))  ctlTame  = depthN;
-    } else if (page == PAGE_SETTINGS) {
-        if (chooseLive) {
-            if (chaosN > 0.55f)      gated = true;
-            else if (chaosN < 0.45f) gated = false;
-        }
+    } else {
         if (pickup3_update(pagePickup, 1, charN,  ctlAd)) ctlAd = charN;
         if (pickup3_update(pagePickup, 2, depthN, ctlSr)) ctlSr = depthN;
-    }   // the menu changes nothing in the sound
+    }
 
     // GATE with hysteresis. The voice does the rest: the attack waits for a zero
     // crossing, and a gate re-seeds the attractor only from silence.
@@ -593,38 +571,19 @@ void loop() {
     }
 
     // Display update (~10 fps)
-    static uint32_t lastDisp = 0;
     if (screenOn && millis() - lastDisp > 100) {  // nothing to draw while it sleeps
         lastDisp = millis();
         display.clearDisplay();
 
-      if (page == PAGE_MENU) {
-        // The main menu, the whole screen: the four banks and SETTINGS, the highlighted
-        // row inverted, and the bank that is playing marked with the model it is on.
-        for (uint8_t i = 0; i <= kFamilies; i++) {
-            const int  y   = 2 + i * 12;
-            const bool sel = (i == menuSel);
-            if (sel) display.fillRect(0, y - 2, 128, 12, SSD1306_WHITE);
-            display.setTextColor(sel ? SSD1306_BLACK : SSD1306_WHITE);
-            display.setCursor(3, y);
-            if (i < kFamilies) {
-                display.print((char)('A' + i)); display.print(' '); display.print(kFamilyNames[i]);
-                display.setCursor(110, y);
-                if (i == bank) display.print('*');
-                display.print(slot[i] + 1);
-            } else {
-                display.print("SETTINGS");
-            }
-        }
-        display.setTextColor(SSD1306_WHITE);
-      } else {
+      {
         // Phase space plot (top 32 rows)
         for (uint8_t i = 0; i < TRAIL; i++) display.drawPixel(trailX[i], trailY[i], SSD1306_WHITE);
 
-        // Bank and place in it, top-left over the plot: "B3" is DRIVEN's third.
-        display.fillRect(0, 0, 14, 8, SSD1306_BLACK);
+        // List and place in it, top-left over the plot: "P3" is PITCHED's third, "W12"
+        // WILD's last.
+        display.fillRect(0, 0, slot[list] >= 9 ? 20 : 14, 8, SSD1306_BLACK);
         display.setCursor(0, 0);
-        display.print((char)('A' + bank)); display.print(slot[bank] + 1);
+        display.print(list == LIST_PITCHED ? 'P' : 'W'); display.print(slot[list] + 1);
 
         // Peak audio-update load since the last model change, top-right over the
         // plot: the number that says how close a patch is to the audio budget.
@@ -641,6 +600,17 @@ void loop() {
             display.print(cpu); display.print('%');
         }
 
+      if (holdStage > 0) {
+        // The button is held: what letting go will do, large, under the plot.
+        display.setCursor(0, 34);
+        display.print("LET GO FOR");
+        display.setTextSize(2);
+        display.setCursor(0, 46);
+        if (envPage)             display.print("PLAY");
+        else if (holdStage == 2) display.print("ENVELOPE");
+        else                     display.print(list == LIST_PITCHED ? "WILD" : "PITCHED");
+        display.setTextSize(1);
+      } else {
         // Row 1: the model, and GATE when the envelope is Gated
         display.setCursor(0, 34);
         if (!envPage) display.print(algo->name);
@@ -679,6 +649,7 @@ void loop() {
             if (p.relMs >= 1000.0f) { display.print(p.relMs / 1000.0f, 1); display.print('s'); }
             else                    { display.print(p.relMs, 0); display.print("ms"); }
         }
+      }
       }
 
         display.display();
