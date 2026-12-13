@@ -18,8 +18,9 @@
 //   RST    GATE         DEPTH   TAME, none (0) to full (1)
 //   CLK    V/OCT        CHAR    the secondary parameter
 //   ASGN   TAME CV      RATE    CHAOS, the bifurcation parameter
-//   MOD    CHAOS CV     CHAOS   TUNE, 55-440 Hz (A1-A4), exponential; it settles on the
-//                               nearest semitone when the knob stops (chaos_core/TuneKnob.h)
+//   MOD    CHAOS CV     CHAOS   TUNE, a fine tune: two semitones either side of C3 at
+//                               its centre, unquantised (chaos_core/TuneKnob.h). V/OCT
+//                               sets the note and the octave.
 //
 //   BTN    short press: the next of the six models in the bank that is playing.
 //          Long press: the main menu. There CHAOS moves the highlight through the four
@@ -50,7 +51,7 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include "chaos_core/Registry.h"   // ChaosBase, the models, algos[] / N_ALGOS, kFamily
-#include "chaos_core/TuneKnob.h"   // TUNE: three octaves, and a note when it stops
+#include "chaos_core/TuneKnob.h"   // TUNE: a fine tune, a whole tone either way
 #include "chaos_core/Voice.h"      // platform-free voice: pitch, TAME, envelope, output
 #include "teensy_chaos/pins.h"
 
@@ -546,13 +547,18 @@ void loop() {
     p.model   = model;
     p.chaos   = algo->chaosMin + clamp01(ctlChaos + chaosCvV * CHAOS_CV_PER_V) * (algo->chaosMax - algo->chaosMin);
     p.charV   = algo->charMin  + ctlChar * (algo->charMax - algo->charMin);
-    // TUNE follows the pot while it turns and settles on the nearest semitone when it
-    // stops; V/OCT adds to it unquantised.
+    // TUNE trims the pitch, two semitones either side of C3; V/OCT adds the note and
+    // the octave. While the pot is being turned the screen shows the trim in cents.
     static TuneKnob tuneKnob;
     static uint32_t tuneUs = micros();
     const uint32_t  nowUs  = micros();
     p.hz      = tuneKnob.update(tuneN, (nowUs - tuneUs) * 0.001f) * exp2f(voctV);
     tuneUs    = nowUs;
+    static float    tuneShownAt = ps[0];
+    static uint32_t tuneMovedMs = 0;
+    static bool     tuneMoved   = false;
+    if (fabsf(ps[0] - tuneShownAt) > 4.0f) { tuneShownAt = ps[0]; tuneMovedMs = millis(); tuneMoved = true; }
+    const bool showTrim = tuneMoved && millis() - tuneMovedMs < 1500;
     p.tame    = clamp01(ctlTame + tameCvV * TAME_CV_PER_V);
     p.atkMs   = expoMap(ctlAd, ENV_ATK_MIN_MS, ENV_ATK_MAX_MS);
     p.decMs   = expoMap(ctlAd, ENV_DEC_MIN_MS, ENV_DEC_MAX_MS);
@@ -655,7 +661,13 @@ void loop() {
             else                    display.print((int)(playedHz + 0.5f));
             display.print("Hz");
             display.setCursor(64, 54);
-            display.print("TAME "); display.print(p.tame, 2);
+            if (showTrim) {
+                // TUNE's trim, in cents from the pot's centre, while it is being turned.
+                const int c = (int)lroundf(tuneKnob.semitones() * 100.0f);
+                display.print("TUNE "); if (c > 0) display.print('+'); display.print(c); display.print('c');
+            } else {
+                display.print("TAME "); display.print(p.tame, 2);
+            }
         } else {
             // ENV page: AD (attack/decay) and SR (sustain level/release)
             display.setCursor(0, 44);
