@@ -68,8 +68,8 @@ below. David's decision, after finding the five-octave knob hard to tune by: a c
 measurement of which models hold a note is in `eurorack_daisy_patch_init`'s `docs/SECRET.md`
 ("Tuning by the knob").
 
-**One button, three lengths of press** (David, 2026-12-13; flashed that day, the port
-came back; not yet played). Each acts when the button is
+**One button, three lengths of press** (David, 2026-12-13; flashed that day and played,
+see "Played, and the review" below). Each acts when the button is
 let go, so a longer hold never does the shorter one's job on the way, and from half a second
 the screen says what letting go will do (`LET GO FOR` and `WILD`, `PITCHED`, `ENVELOPE` or
 `PLAY`).
@@ -88,14 +88,16 @@ the screen says what letting go will do (`LET GO FOR` and `WILD`, `PITCHED`, `EN
   | **PITCHED** | Rossler, Van der Pol, Sprott K, Ueda, Duffing, Coupled Rossler, Pendulum, Aizawa, Moore-Spiegel, Brusselator, Colpitts, Thomas |
   | **WILD** | Genesio-Tesi, Sprott P, Lorenz, Chua, Sprott G, Shimizu-Morioka, Rikitake, Lorenz-Lu-Chen, Arneodo, Dadras, Sprott H, Hindmarsh-Rose |
 
-- **The envelope page**: a tap switches between **Drone** and **Gated**; CHAR sets attack +
-  decay and TAME's pot sustain + release.
+- **The envelope page**: a tap switches between **Drone** and **Gated**, and the page's
+  top line says so (`DRONE  TAP FOR GATED`); CHAR sets attack + decay and TAME's pot
+  sustain + release.
 - **A press while the screen is dark only wakes it**, whatever its length: no model, list
   or page changes (David, 2026-12-13: "I need to be able to press the button to get the
   screen back on without advancing to the next model"). Turning a knob wakes it too.
 - TUNE and CHAOS are themselves on both pages, and the sound carries on. After a page
   change CHAR and TAME's pot wait to be turned past their stored value before they take
-  over (pickup).
+  over (pickup). While one waits, an arrow after its value shows which way to turn it
+  (`>` clockwise, `<` back).
 
 Why: the main menu of 2026-12-09 (long press, CHAOS moving a highlight through four banks
 of six and SETTINGS, David's design, "works fine" on 2026-12-10) did not survive playing.
@@ -108,6 +110,36 @@ three jobs. Double taps were ruled out (stepping fast through twelve models is r
 tapping), as were waiting for a gate (no way back to a drone) and the button as a shift
 with a knob (two hands, and it fights timed holds). The two hold times are first guesses
 (`BTN_HOLD_MS`, `BTN_LONG_MS`). The menu firmware is `aa7b2da` and before.
+
+**Played, and the review (2026-12-13).** David, after playing `f9ccf62`: "in envelope mode
+the pot labelled chaos is still changing the chaos setting when I thought it was the pot
+which selects between envelope and drone. I tried for a long time to switch from drone to
+gate. And then I did something and it did switch. Sometimes the menu button seems to get
+ignored for a while and then it starts working again", and asked for a review of the code.
+What it found, and what changed (built; **not flashed yet**):
+
+| Found | What it did | Change |
+| --- | --- | --- |
+| The envelope page never said how to switch | The old settings page chose Drone or Gated with the CHAOS pot; the new one takes a tap, and nothing on the screen said so. CHAOS staying CHAOS there is as designed | The page's top line reads `DRONE  TAP FOR GATED` or `GATED  TAP FOR DRONE` |
+| The button was read once per pass of `loop()` | A pass waits on four conversions from the CV converter: about 6 ms when the I2C bus answers, up to 50 ms for each transfer that fails, four channels a pass. A tap that starts and ends inside a slow pass is never seen. **Whether passes do run slow on this module is not measured** | A timer reads the pin every millisecond, above the audio's priority, and queues each release with its length (`include/teensy_chaos/button.h`). `loop()` may act late; it cannot miss a press |
+| A failed transfer was retried on every channel | Up to four timeouts in one pass, a fifth of a second with the panel, the screen, CV and GATE all stopped | The pass ends at the first failure and the next one starts at the following channel |
+| Nothing recorded a failure | No way to tell a stalled loop from a missed press | The screen shows `I2C` and a count, top centre, once there has been one; an open serial monitor gets a line a second: the slowest pass, the failures, the presses seen, the page |
+| Contact bounce on a dark screen | Read at the wrong moment, a bouncing press counted as two: the first woke the screen, the second stepped the model | A level must hold 5 ms to count, and the dark-screen rule goes by the press's number |
+| A pot waiting for pickup looked dead | After a page change CHAR and TAME's pot do nothing until turned past their stored value, with no sign of it | The arrow |
+
+The button code has a host test, `tools/teensy_chaos/button_test.cpp` (the command is in
+its header): taps, slow taps, both holds, bounce, the dark screen, and a `loop()` that
+comes round every 1, 7, 30 and 250 ms or stalls for 300 ms. All pass. The old
+once-a-pass reading, put through the same presses, loses a 60 ms tap at a 250 ms pass
+and inside the 300 ms stall, and at a 1 ms pass lets a bouncing press on a dark screen
+through as a tap.
+
+Left as they are, and worth knowing: a press of half a second or more is a hold, so on
+the envelope page a slow press leaves the page where a tap would have switched (the
+screen says `LET GO FOR PLAY` first); GATE is read with the other CV inputs, once a
+pass, so a trigger shorter than a pass (about 7 ms) can be missed and a note's start
+moves by up to a pass; and nothing is stored, so every power-on is P1, Drone and the
+default envelope.
 - **X, Y**: the attractor's raw state as CV, ±5 V. **Audio L and R** carry X and Y,
   through the soft limiter, at the eurorack ±5 V level (line out 13).
 - **Audio in**: not used yet.

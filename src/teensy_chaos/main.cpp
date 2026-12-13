@@ -23,7 +23,8 @@
 //                               sets the note and the octave.
 //
 //   BTN    One button, three lengths of press, each acting when it is let go; from half a
-//          second the screen says what letting go will do.
+//          second the screen says what letting go will do. A timer reads it every
+//          millisecond (teensy_chaos/button.h), so loop() cannot miss a press.
 //          Tap: the next of the twelve models in the list that is playing.
 //          Hold (half a second): the other list, at the model it was left on. The lists
 //          are the Alchemy Lab's two buttons (chaos_core's kPanel), in its order:
@@ -33,10 +34,11 @@
 //                     Rikitake, Lorenz-Lu-Chen, Arneodo, Dadras, Sprott H, Hindmarsh-Rose
 //          A press while the screen is dark only wakes the screen.
 //          Longer hold (a second and a half): the envelope page. There a tap switches
-//          between Drone and Gated, CHAR sets attack + decay and DEPTH sustain +
-//          release, and a hold of either length goes back to the play screen.
-//          TUNE and CHAOS are themselves on both pages, and the sound carries on. After
-//          a page change CHAR and DEPTH wait to be turned past their value (pickup).
+//          between Drone and Gated (the page's top line says so), CHAR sets attack +
+//          decay and DEPTH sustain + release, and a hold of either length goes back to
+//          the play screen. TUNE and CHAOS are themselves on both pages, and the sound
+//          carries on. After a page change CHAR and DEPTH wait to be turned past their
+//          value (pickup); until then an arrow by the value shows which way to turn.
 //   X, Y   the attractor's raw state, as CV; audio L and R carry X and Y.
 //   Audio in is not used yet.
 //
@@ -54,8 +56,10 @@
 #include "chaos_core/TuneKnob.h"   // TUNE: a fine tune, a whole tone either way
 #include "chaos_core/Voice.h"      // platform-free voice: pitch, TAME, envelope, output
 #include "teensy_chaos/pins.h"
+#include "teensy_chaos/button.h"   // the button, sampled from a timer
 
 using namespace chaos_core;
+using namespace teensy_chaos;
 
 // ─── ADS1115 (Wire1, 0x48) ────────────────────────────────────────────────────
 #define ADS_ADDR     0x48
@@ -106,6 +110,11 @@ static bool adsWaitReady(uint32_t timeoutUs) {
     return false;
 }
 
+// Transfers the converter did not answer, since power-on. Each one costs up to 50 ms
+// (the Wire library's timeout), which is loop() stopped: the screen shows the count once
+// there is one, and the serial port reports it.
+static uint32_t adsFails = 0;
+
 static void adsReadAll(int16_t out[4]) {
     // Hold the last good sample per channel. A dropped I2C read used to surface
     // as 0xFFFF → −1, and −1 reads as roughly +5.5 V on every input: CHAOS slams
@@ -113,11 +122,19 @@ static void adsReadAll(int16_t out[4]) {
     // spurious note from one bus hiccup. Seeded with the measured 0 V codes so a
     // failure before the first successful read is quiet rather than garbage.
     static int16_t last[4] = { 13236, 13240, 13241, 13241 };
-    for (int ch = 0; ch < 4; ch++) {
-        if (!adsWriteCfg(0b100 + ch)) continue;
-        if (!adsWaitReady(2000))      continue;
+    // One failure ends the pass: the other channels would most likely wait out the same
+    // timeout, and four of those is a fifth of a second with nothing else running. The
+    // next pass starts where this one stopped, so no channel is starved by a bad one.
+    static uint8_t first = 0;
+    for (int i = 0; i < 4; i++) {
+        const int ch = (first + i) & 3;
         int16_t v;
-        if (adsReadConv(v)) last[ch] = v;
+        if (!adsWriteCfg(0b100 + ch) || !adsWaitReady(2000) || !adsReadConv(v)) {
+            adsFails++;
+            first = (ch + 1) & 3;
+            break;
+        }
+        last[ch] = v;
     }
     for (int ch = 0; ch < 4; ch++) out[ch] = last[ch];
 }
@@ -300,6 +317,12 @@ static bool pickup3_update(Pickup3& pk, int i, float pot, float target) {
     return false;
 }
 
+// While a pot is waiting, the way to turn it to reach its value: '>' clockwise, '<' back.
+static char pickup3_arrow(const Pickup3& pk, int i, float pot, float target) {
+    if (pk.caught[i]) return 0;
+    return pot < target ? '>' : '<';
+}
+
 // ─── Step-cap bench (pio run -e teensy_chaos_bench) ───────────────────────────
 // The step caps in chaos_core were measured on the Alchemy Lab at 480 MHz, and a cap is
 // per chip: setup() scales them by CAP_SCALE for this one. This runs each model flat out
@@ -370,6 +393,13 @@ static void benchPrint() {
 }
 #endif
 
+// ─── The button ───────────────────────────────────────────────────────────────
+// Sampled every millisecond by a timer, above the audio update's priority, so neither a
+// slow pass of loop() nor a heavy audio block can lose a press.
+static ButtonSampler button;
+static IntervalTimer buttonTimer;
+static void buttonTick() { button.tick(!digitalReadFast(PIN_BTN), millis()); }
+
 // ─── setup ────────────────────────────────────────────────────────────────────
 void setup() {
     pinMode(10, OUTPUT);
@@ -388,6 +418,7 @@ void setup() {
     display.begin(SSD1306_SWITCHCAPVCC);
     display.clearDisplay();
     display.setTextColor(SSD1306_WHITE);
+    display.setTextWrap(false);   // a long row runs off the edge, not onto the next one
     display.setTextSize(2);
     display.setCursor(28, 24);
     display.print("SECRET");
@@ -407,10 +438,20 @@ void setup() {
     codec.lineInLevel(5);
     codec.volume(0.7);
     codec.lineOutLevel(LINE_OUT_LEVEL);
+
+    buttonTimer.begin(buttonTick, 1000);
 }
 
 // ─── loop ─────────────────────────────────────────────────────────────────────
 void loop() {
+    // How long the slowest pass took, for the serial report at the foot of loop().
+    static uint32_t passStartUs = micros(), passMaxUs = 0;
+    {
+        const uint32_t t = micros();
+        if (t - passStartUs > passMaxUs) passMaxUs = t - passStartUs;
+        passStartUs = t;
+    }
+
     // Pots — light EMA smoothing to steady params and the pickup comparison.
     static float ps[4]; static bool psInit = false;
     int praw[4] = { readPot(PIN_CHAOS), readPot(PIN_RATE), readPot(PIN_CHAR), readPot(PIN_DEPTH) };
@@ -436,33 +477,26 @@ void loop() {
     static uint8_t  list      = LIST_PITCHED;              // PITCHED or WILD
     static uint8_t  slot[kLists] = {0, 0};                 // each list keeps its place
     static bool     gated     = false;   // Drone by default: it sounds with nothing patched
-    static bool     lastBtn   = false;
-    static uint32_t btnDownMs = 0;
     static uint8_t  holdStage = 0;       // while held: 0 a tap so far, 1 a hold, 2 a longer hold
     static Pickup3  pagePickup;
     static uint32_t lastDisp  = 0;       // here so a change of holdStage can redraw at once
     // A press that finds the screen dark only wakes it, however long it is held: the
     // next model is not something to step to without seeing where you are (David,
     // 2026-12-13).
-    static bool     screenOn  = true;
-    static bool     wakeOnly  = false;
+    static bool          screenOn = true;
+    static DarkPressRule darkRule;
 
-    const bool btn = !digitalRead(PIN_BTN);
-    bool tap = false, hold = false, longHold = false;
-    if (btn && !lastBtn) { btnDownMs = millis(); holdStage = 0; wakeOnly = !screenOn; }
-    if (btn && !wakeOnly) {
-        const uint32_t held = millis() - btnDownMs;
-        const uint8_t  st   = held >= BTN_LONG_MS ? 2 : (held >= BTN_HOLD_MS ? 1 : 0);
+    ButtonSampler::Snapshot bs;
+    noInterrupts(); button.take(bs); interrupts();
+    darkRule.seen(bs.presses, screenOn);
+    const bool btn = bs.down;
+    {
+        // What letting go now would do, for the prompt.
+        uint8_t st = 0;
+        if (btn && !darkRule.wakeOnly(bs.presses))
+            st = (uint8_t)gestureFor(millis() - bs.downMs, BTN_HOLD_MS, BTN_LONG_MS);
         if (st != holdStage) { holdStage = st; lastDisp = 0; }   // the prompt, now
     }
-    if (!btn && lastBtn && wakeOnly) wakeOnly = false;
-    else if (!btn && lastBtn) {
-        if (holdStage == 2)                    longHold = true;
-        else if (holdStage == 1)               hold = true;
-        else if (millis() - btnDownMs > 20)    tap = true;       // debounce
-        holdStage = 0; lastDisp = 0;
-    }
-    lastBtn = btn;
 
     // CHAR and DEPTH change meaning with the page, so on every change they are held
     // until re-caught.
@@ -471,13 +505,19 @@ void loop() {
         pickup3_arm(pagePickup, 0.0f, charN, depthN);
     };
 
-    if (page == PAGE_PLAY) {
-        if (tap)      { slot[list] = (slot[list] + 1) % kListSize; AudioProcessorUsageMaxReset(); }   // peak CPU is per model
-        if (hold)     { list ^= 1;                                 AudioProcessorUsageMaxReset(); }
-        if (longHold) goTo(PAGE_ENV);
-    } else {
-        if (tap)              gated = !gated;
-        if (hold || longHold) goTo(PAGE_PLAY);
+    // Every press let go since the last pass, oldest first. Usually none or one.
+    for (uint8_t i = 0; i < bs.released; i++) {
+        if (darkRule.wakeOnly(bs.rel[i].pressNo)) continue;   // it woke the screen, below
+        const Gesture g = gestureFor(bs.rel[i].heldMs, BTN_HOLD_MS, BTN_LONG_MS);
+        if (page == PAGE_PLAY) {
+            if (g == GESTURE_TAP)       { slot[list] = (slot[list] + 1) % kListSize; AudioProcessorUsageMaxReset(); }   // peak CPU is per model
+            else if (g == GESTURE_HOLD) { list ^= 1;                                 AudioProcessorUsageMaxReset(); }
+            else                        goTo(PAGE_ENV);
+        } else {
+            if (g == GESTURE_TAP) gated = !gated;
+            else                  goTo(PAGE_PLAY);
+        }
+        lastDisp = 0;   // show it at once
     }
     const uint8_t model   = kPanel[list][slot[list]];
     const bool    envPage = (page == PAGE_ENV);
@@ -489,7 +529,7 @@ void loop() {
     static constexpr uint32_t SCREEN_IDLE_MS = 20000;
     static uint32_t lastActive = millis();
     static float    actRef[4]  = {ps[0], ps[1], ps[2], ps[3]};
-    bool active = btn;
+    bool active = btn || bs.released > 0;
     for (int i = 0; i < 4; i++)
         if (fabsf(ps[i] - actRef[i]) > 15.0f) { active = true; actRef[i] = ps[i]; }
     if (active) {
@@ -551,6 +591,9 @@ void loop() {
     p.gated   = gated;
     p.gate    = gateHigh;
     engine.post(p);
+    // A pot still waiting after a page change, and which way to turn it.
+    const char charArrow  = pickup3_arrow(pagePickup, 1, charN,  envPage ? ctlAd : ctlChar);
+    const char depthArrow = pickup3_arrow(pagePickup, 2, depthN, envPage ? ctlSr : ctlTame);
 
     // The pitch actually playing: the note asked for, unless the model's step cap or
     // the governor holds it below.
@@ -606,6 +649,14 @@ void loop() {
             display.print(cpu); display.print('%');
         }
 
+        // The CV converter's failed transfers, top centre, once there has been one: each
+        // is loop() stopped for up to 50 ms, and CV and GATE held at their last values.
+        if (adsFails) {
+            display.fillRect(46, 0, 42, 8, SSD1306_BLACK);
+            display.setCursor(46, 0);
+            display.print("I2C"); display.print(adsFails > 9999 ? 9999 : adsFails);
+        }
+
       if (holdStage > 0) {
         // The button is held: what letting go will do, large, under the plot.
         display.setCursor(0, 34);
@@ -619,11 +670,13 @@ void loop() {
       } else {
         // Row 1: the model, and GATE when the envelope is Gated
         display.setCursor(0, 34);
-        if (!envPage) display.print(algo->name);
-        else          display.print("ENVELOPE");
-        display.setCursor(envPage ? 98 : 104, 34);
-        if (envPage)    display.print(gated ? "GATED" : "DRONE");
-        else if (gated) display.print("GATE");
+        if (envPage) {
+            // What it is now, and what a tap will make it: 20 of the row's 21 characters.
+            display.print(gated ? "GATED  TAP FOR DRONE" : "DRONE  TAP FOR GATED");
+        } else {
+            display.print(algo->name);
+            if (gated) { display.setCursor(104, 34); display.print("GATE"); }
+        }
 
         if (!envPage) {
             // Row 2: CHAOS and CHAR, in the model's own units
@@ -631,6 +684,7 @@ void loop() {
             display.print(algo->chaosLabel); display.print(':'); display.print(p.chaos, 2);
             display.setCursor(64, 44);
             display.print(algo->charLabel); display.print(':'); display.print(p.charV, 2);
+            if (charArrow) display.print(charArrow);
             // Row 3: the pitch playing, and TAME
             display.setCursor(0, 54);
             if (playedHz < 1000.0f) display.print(playedHz, 1);
@@ -643,17 +697,20 @@ void loop() {
                 display.print("TUNE "); if (c > 0) display.print('+'); display.print(c); display.print('c');
             } else {
                 display.print("TAME "); display.print(p.tame, 2);
+                if (depthArrow) display.print(depthArrow);
             }
         } else {
             // ENV page: AD (attack/decay) and SR (sustain level/release)
             display.setCursor(0, 44);
             display.print("A:"); display.print(p.atkMs, 0);
             display.print(" D:"); display.print(p.decMs, 0);
+            if (charArrow) { display.print(' '); display.print(charArrow); }
             display.setCursor(0, 54);
             display.print("S:"); display.print((int)(p.sustain * 100)); display.print('%');
             display.print(" R:");
             if (p.relMs >= 1000.0f) { display.print(p.relMs / 1000.0f, 1); display.print('s'); }
             else                    { display.print(p.relMs, 0); display.print("ms"); }
+            if (depthArrow) { display.print(' '); display.print(depthArrow); }
         }
       }
       }
@@ -664,6 +721,20 @@ void loop() {
     // CV outputs: the raw state, not the limited audio — the true attractor for a scope.
     dacWriteVolts(0, constrain(voice.getX() * algo->cvScaleX, -4.9f, 4.9f));
     dacWriteVolts(1, constrain(voice.getY() * algo->cvScaleY, -4.9f, 4.9f));
+
+    // Once a second, to a serial monitor if one is open: the slowest pass of loop() in that
+    // second, the converter's failed transfers and the presses seen, all since power-on
+    // but the first. This is how to tell a held-up loop from a missed press.
+    static uint32_t lastReport = 0;
+    if (millis() - lastReport >= 1000) {
+        lastReport = millis();
+        if (Serial.dtr())
+            Serial.printf("secret: slowest pass %lu us, i2c fails %lu, presses %lu, page %s, %s %d, %s, screen %s\n",
+                          (unsigned long)passMaxUs, (unsigned long)adsFails, (unsigned long)bs.presses,
+                          envPage ? "ENV" : "PLAY", list == LIST_PITCHED ? "P" : "W", slot[list] + 1,
+                          gated ? "gated" : "drone", screenOn ? "on" : "off");
+        passMaxUs = 0;
+    }
 
 #ifdef SECRET_BENCH
     static uint32_t lastPrint = 0;
