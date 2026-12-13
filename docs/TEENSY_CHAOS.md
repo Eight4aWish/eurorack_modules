@@ -116,7 +116,7 @@ the pot labelled chaos is still changing the chaos setting when I thought it was
 which selects between envelope and drone. I tried for a long time to switch from drone to
 gate. And then I did something and it did switch. Sometimes the menu button seems to get
 ignored for a while and then it starts working again", and asked for a review of the code.
-What it found, and what changed (built; **not flashed yet**):
+What it found, and what changed (`70ff7d9`, flashed 2026-12-13 at 22:03; its serial report came back, so it is running):
 
 | Found | What it did | Change |
 | --- | --- | --- |
@@ -133,6 +133,11 @@ comes round every 1, 7, 30 and 250 ms or stalls for 300 ms. All pass. The old
 once-a-pass reading, put through the same presses, loses a 60 ms tap at a 250 ms pass
 and inside the 300 ms stall, and at a 1 ms pass lets a bouncing press on a dark screen
 through as a tap.
+
+At rest after the flash (nothing patched in, P1, Drone, 13 seconds of reports): the slowest
+pass of `loop()` in each second was 7.4 to 7.8 ms and no transfer failed. A loop that steady
+would not have lost a tap under the old reading either, so the stall is still a suspicion
+and not a finding; it needs the report from the module while it is being played.
 
 Left as they are, and worth knowing: a press of half a second or more is a hold, so on
 the envelope page a slow press leaves the page where a tap would have switched (the
