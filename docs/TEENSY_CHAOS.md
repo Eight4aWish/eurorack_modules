@@ -37,7 +37,9 @@ STLs to print in its `exports/panels/`:
 | ASGN | TAME CV, ±5 V sweeps the knob from its centre to either end | RATE | CHAOS, the bifurcation parameter |
 | MOD | CHAOS CV, ±5 V sweeps the knob from its centre to either end | CHAOS | TUNE, a fine tune: two semitones either side of C3 at its centre, unquantised |
 
-**TUNE is a fine tune (2026-12-13, built, not yet on the module).** Two semitones either
+**TUNE is a fine tune, flashed to the module on 2026-12-13** (built at `af6b0f9`; the port
+came back after the upload; not yet played here, and played on the Alchemy Lab the same
+day: "that works"). Two semitones either
 side of the pot's centre, even in cents and unquantised: a count of the pot is 0.4 cents.
 The centre is C3 (130.81 Hz) with 0 V on V/OCT, and V/OCT sets the note and the octave.
 While the pot is being turned the bottom row of the screen reads the trim in cents
