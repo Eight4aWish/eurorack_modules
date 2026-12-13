@@ -31,6 +31,7 @@
 //                     Pendulum, Aizawa, Moore-Spiegel, Brusselator, Colpitts, Thomas
 //            WILD     Genesio-Tesi, Sprott P, Lorenz, Chua, Sprott G, Shimizu-Morioka,
 //                     Rikitake, Lorenz-Lu-Chen, Arneodo, Dadras, Sprott H, Hindmarsh-Rose
+//          A press while the screen is dark only wakes the screen.
 //          Longer hold (a second and a half): the envelope page. There a tap switches
 //          between Drone and Gated, CHAR sets attack + decay and DEPTH sustain +
 //          release, and a hold of either length goes back to the play screen.
@@ -440,16 +441,22 @@ void loop() {
     static uint8_t  holdStage = 0;       // while held: 0 a tap so far, 1 a hold, 2 a longer hold
     static Pickup3  pagePickup;
     static uint32_t lastDisp  = 0;       // here so a change of holdStage can redraw at once
+    // A press that finds the screen dark only wakes it, however long it is held: the
+    // next model is not something to step to without seeing where you are (David,
+    // 2026-12-13).
+    static bool     screenOn  = true;
+    static bool     wakeOnly  = false;
 
     const bool btn = !digitalRead(PIN_BTN);
     bool tap = false, hold = false, longHold = false;
-    if (btn && !lastBtn) { btnDownMs = millis(); holdStage = 0; }
-    if (btn) {
+    if (btn && !lastBtn) { btnDownMs = millis(); holdStage = 0; wakeOnly = !screenOn; }
+    if (btn && !wakeOnly) {
         const uint32_t held = millis() - btnDownMs;
         const uint8_t  st   = held >= BTN_LONG_MS ? 2 : (held >= BTN_HOLD_MS ? 1 : 0);
         if (st != holdStage) { holdStage = st; lastDisp = 0; }   // the prompt, now
     }
-    if (!btn && lastBtn) {
+    if (!btn && lastBtn && wakeOnly) wakeOnly = false;
+    else if (!btn && lastBtn) {
         if (holdStage == 2)                    longHold = true;
         else if (holdStage == 1)               hold = true;
         else if (millis() - btnDownMs > 20)    tap = true;       // debounce
@@ -480,7 +487,6 @@ void loop() {
     // at about +11 dB on the output, a 5.7 kHz line at -76 dB. So after 20 s with no knob or
     // button moved, it goes fully off, display and charge pump, and the first touch wakes it.
     static constexpr uint32_t SCREEN_IDLE_MS = 20000;
-    static bool     screenOn   = true;
     static uint32_t lastActive = millis();
     static float    actRef[4]  = {ps[0], ps[1], ps[2], ps[3]};
     bool active = btn;

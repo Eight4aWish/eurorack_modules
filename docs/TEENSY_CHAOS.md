@@ -68,8 +68,8 @@ below. David's decision, after finding the five-octave knob hard to tune by: a c
 measurement of which models hold a note is in `eurorack_daisy_patch_init`'s `docs/SECRET.md`
 ("Tuning by the knob").
 
-**One button, three lengths of press** (David, 2026-12-13; flashed that day, built at the
-commit after `aa7b2da`, the port came back; not yet played). Each acts when the button is
+**One button, three lengths of press** (David, 2026-12-13; flashed that day, the port
+came back; not yet played). Each acts when the button is
 let go, so a longer hold never does the shorter one's job on the way, and from half a second
 the screen says what letting go will do (`LET GO FOR` and `WILD`, `PITCHED`, `ENVELOPE` or
 `PLAY`).
@@ -90,6 +90,9 @@ the screen says what letting go will do (`LET GO FOR` and `WILD`, `PITCHED`, `EN
 
 - **The envelope page**: a tap switches between **Drone** and **Gated**; CHAR sets attack +
   decay and TAME's pot sustain + release.
+- **A press while the screen is dark only wakes it**, whatever its length: no model, list
+  or page changes (David, 2026-12-13: "I need to be able to press the button to get the
+  screen back on without advancing to the next model"). Turning a knob wakes it too.
 - TUNE and CHAOS are themselves on both pages, and the sound carries on. After a page
   change CHAR and TAME's pot wait to be turned past their stored value before they take
   over (pickup).
