@@ -696,8 +696,13 @@ void loop() {
                 const int c = (int)lroundf(tuneKnob.semitones() * 100.0f);
                 display.print("TUNE "); if (c > 0) display.print('+'); display.print(c); display.print('c');
             } else {
-                display.print("TAME "); display.print(p.tame, 2);
-                if (depthArrow) display.print(depthArrow);
+                // A model TAME has no hold on shows no number: the knob does nothing.
+                display.print("TAME ");
+                if (algo->tameGain == 0.0f) display.print("--");
+                else {
+                    display.print(p.tame, 2);
+                    if (depthArrow) display.print(depthArrow);
+                }
             }
         } else {
             // ENV page: AD (attack/decay) and SR (sustain level/release)

@@ -164,8 +164,9 @@ J6). TAME CV is on ASGN, which until 2026-12-10 was a second V/OCT input summed 
   audio-update load since the last model change top right. `!` before the load figure
   means the governor (below) is holding the pitch down.
 - Below it, the model name (`GATE` at the right when Gated), CHAOS and CHAR in the model's
-  own units, the pitch playing, and TAME. The pitch is the one actually playing, so it
-  reads lower than the note asked for when a model's step cap holds it.
+  own units, the pitch playing, and TAME (`TAME --` on the eight models it has no hold on).
+  The pitch is the one actually playing, so it reads lower than the note asked for when a
+  model's step cap holds it.
 - The envelope page shows the envelope's mode, attack, decay, sustain and release.
 - While the button is held past half a second, the rows under the plot read `LET GO FOR`
   and, large, what letting go will do.
