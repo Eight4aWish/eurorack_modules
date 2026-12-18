@@ -165,7 +165,8 @@ J6). TAME CV is on ASGN, which until 2026-12-10 was a second V/OCT input summed 
   means the governor (below) is holding the pitch down.
 - Below it, the model name (`GATE` at the right when Gated), CHAOS and CHAR in the model's
   own units, the pitch playing, and TAME (`TAME --` on the eight models it has no hold on: P12, W3, W4, W6 to W9 and
-  W11; flashed 2026-12-17, built at `d31dcb2`).
+  W11; flashed 2026-12-17, built at `d31dcb2`). Played by David on 2026-12-18 with the
+  reviewed button firmware of 2026-12-13: "the teensy secret seems fine".
   The pitch is the one actually playing, so it reads lower than the note asked for when a
   model's step cap holds it.
 - The envelope page shows the envelope's mode, attack, decay, sustain and release.
