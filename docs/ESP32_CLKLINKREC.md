@@ -17,6 +17,9 @@ hardware refresh.
 
 - **MCU**: Seeed Studio XIAO ESP32-C5 (RISC-V, 240 MHz high-perf core +
   48 MHz low-power core, dual-band Wi-Fi 6, 8 MB PSRAM, USB-C)
+- **Aerial**: the XIAO has no aerial on the board, only a socket for one; the aerial comes in the box and has
+  to be fitted. Without it the signal is weak, and that, not the router, was the real cause of the early Wi-Fi
+  trouble (David, 2026-12-22).
 - **Trigger output buffer**: 74HCT14 hex inverting Schmitt trigger,
   powered from +5 V. Drives clean 0/+5 V Eurorack triggers from the C5's
   3.3 V GPIOs and provides hysteresis on the external reset input.
