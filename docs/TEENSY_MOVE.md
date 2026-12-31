@@ -42,7 +42,7 @@ inputs or outputs, and that shouldn't change under a patch.
 
 | Mode | What | Status |
 |---|---|---|
-| 1 | **Move companion** | works on the bench, 2026-11-01; the 21 Nov jack layout works (David, 2026-11-22); TRS MIDI in not yet tried |
+| 1 | **Move companion** | works on the bench, 2026-11-01; the 21 Nov jack layout works (David, 2026-11-22); TRS MIDI in not yet tried. USB host MIDI in and CC out flashed 2026-12-31, not yet played |
 | 2 | **Chordal**: one finger plays four notes that lead into the next chord, from a bank of 16 patches | works from MIDI, 2026-11-05; its CV outs and per-note gates played three Joys on 2026-11-22, "fantastic" (David); the audio inputs not yet tried |
 | 3 | **Warps**, a port of Mutable's source with Parasites' eight further modes (`third_party/parasites`, MIT), and Chordal's engine as IN 1 | stock Warps on the bench: 96 kHz and the internal carrier pass (2026-11-02), and audio in works (2026-11-06). META with chords on HALO, the heaviest patch, runs at 61 % CPU, 2026-11-05; the other Parasites modes not yet tried by ear |
 | – | **CALIBRATE**, last in the chooser and never remembered as the last mode: the CV outputs' calibration table and load correction (below) | run on Boy 2026-11-21: all six outputs read the same, 3.99 V at +4 V on David's meter |
@@ -69,19 +69,44 @@ outs, the clock on CLK and reset on RST). The clock now sits where Chordal's doe
 | – | CLK (RST) | DRM4 (audio out L) |
 | – | MIDI | RST (audio out R) |
 
-- **MIDI comes in on USB** (the Move) **and the TRS input** (Type A), merged. If both send clock,
-  the clock runs at the sum.
-- **Encoder:** a long press (0.6 s) sends a reset pulse; hold 2 s for the chooser.
+- **MIDI comes in on USB** (the Move), **the TRS input** (Type A) **and the USB host port**, merged. If
+  two send clock, the clock runs at the sum. The host port is the Teensy's USB-A socket: a controller
+  plugged in there plays Boy with no computer, through a hub too. The FM-1 and the MPC Sample (both on
+  Melodee) and two Launchkey Minis were proven on it on 2026-12-31; see the
+  [board notes](https://github.com/Eight4aWish/eurorack_electronics/blob/main/docs/analogue_board_reva_firmware.md).
+  Chordal and Warps take notes from it too.
+- **CC out (2026-12-31).** Each gate/pitch pair is a voice, as before and by default, or two CC outs:
+  its GATE jack one CC and its PITCH jack another. Pairs mix and match, so three voices, two voices
+  and two CCs, one voice and four CCs, or six CCs. A pair set to CCs ignores notes and bend on its
+  channel.
+  - **Channel:** CCs are per channel by default, so pair *n* hears CCs on channel *n*, the channel its
+    voice would play. CC CHANNEL can take them from any channel, or from one, instead.
+  - **Range:** 0 to +5 V (CC 0 to 127), or −5 to +5 V.
+  - **Smoothing:** a 10 ms glide between steps, so a knob's 128 steps don't zipper; SMOOTH off makes
+    the jack jump.
+  - A CC not yet heard holds 0 V.
+  - **Defaults:** pair 1 CC 74 and 71, pair 2 CC 1 and 7, pair 3 CC 73 and 72. Melodee's knobs on
+    the MPC Sample send 74, 71 and 1.
+  - **Learn:** while a CC number is being edited, the next CC that arrives, on any channel, takes that
+    jack. So move a knob.
+  - The settings are kept in the EEPROM, in mode 1's page.
+- **Encoder:** the bottom row is the settings, with the same gesture as every page. A turn scrolls
+  through the label, then the three pairs, then for each CC pair its two CC numbers, then CC CHANNEL,
+  CC RANGE and CC SMOOTH (the last three appear once a pair is CC). A press takes the item to edit
+  (row inverted), a turn sets it, and a press lets it go and stores it. A long press (0.6 s) still
+  sends a reset pulse; hold 2 s for the chooser.
 - **Screen:**
-  - row 1: the gates, as note names while they're on, then the drums and `CLK` while clock arrives;
-  - row 2: the three pitch voltages;
-  - row 3: the last MIDI event and its input for a second.
+  - row 1: the gates, as note names while they're on (`cc` for a CC pair), then the drums and `CLK`
+    while clock arrives;
+  - row 2: the three PITCH jacks' voltages, a CC pair's included;
+  - row 3: the last MIDI event and its input (USB, TRS or HOST) for a second, a CC as `cc74=100`;
+  - row 4: the settings item.
 - **The audio outs** are drum 4 and reset. They're DC-coupled, so a +5 V pulse there is a trigger, and
   between pulses they sit at 0 V. With the three gate-out drums that's four drums on notes 36–39, as
   Move companion had and as Move's drum kit sends.
 
 **What changed from Move companion:**
-- three voices, not four; no mod outs, so no velocity or CC#42;
+- three voices, not four; no mod outs, so no velocity (since 2026-12-31 a pair can carry two CCs instead of a voice);
 - no FX;
 - no pots, and the encoder replaces the button;
 - TRS MIDI in.

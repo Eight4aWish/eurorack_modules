@@ -5,6 +5,8 @@
 
 #include <MIDI.h>
 
+#include "usb_host.h"
+
 MIDI_CREATE_INSTANCE(HardwareSerial, Serial1, trsNotes);
 
 namespace midi_notes {
@@ -50,6 +52,12 @@ void begin(Note onFn, Note offFn, Bend bendTo, Stop stopTo) {
   trsNotes.setHandleControlChange(control);
   trsNotes.begin(MIDI_CHANNEL_OMNI);
   trsNotes.turnThruOff();  // no MIDI out on Boy
+  MIDIDevice_BigBuffer &host = usb_host::midi();
+  host.setHandleNoteOn(on);
+  host.setHandleNoteOff(off);
+  host.setHandlePitchChange(bend);
+  host.setHandleStop(stop);
+  host.setHandleControlChange(control);
 }
 
 void clock(Tick tick, Tick start) {
@@ -59,6 +67,10 @@ void clock(Tick tick, Tick start) {
   trsNotes.setHandleClock(tick);
   trsNotes.setHandleStart(start);
   trsNotes.setHandleContinue(start);
+  MIDIDevice_BigBuffer &host = usb_host::midi();
+  host.setHandleClock(tick);
+  host.setHandleStart(start);
+  host.setHandleContinue(start);
 }
 
 void poll() {
@@ -66,6 +78,7 @@ void poll() {
   }
   while (trsNotes.read()) {
   }
+  usb_host::poll();
 }
 
 }  // namespace midi_notes

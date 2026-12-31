@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 David Baghurst
 //
-// MIDI notes from USB (the Move) and the TRS input, merged, for the modes that only want notes.
+// MIDI notes from USB (the Move), the TRS input and the USB host port, merged, for the modes that only want notes.
 // Channel 10 is left out, so a Move drum track doesn't change the chord. Transport stop, All Sound Off
 // and All Notes Off all call `stop`.
 

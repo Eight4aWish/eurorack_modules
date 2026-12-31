@@ -20,6 +20,7 @@
 #include "calib_mode.h"
 #include "chordal_mode.h"
 #include "move_mode.h"
+#include "usb_host.h"
 #include "warps_mode.h"
 
 struct Mode {
@@ -94,6 +95,7 @@ void setup() {
     }
   }
   screen::begin();
+  usb_host::begin();  // the host port: a controller there plays every mode
 
   bool wait = board::take_menu_request();
   uint8_t pick = board::saved_mode();
